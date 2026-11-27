@@ -2,10 +2,9 @@
   import MainPageLayout from 'src/layout/MainPageLayout.svelte'
   import {type Id, type Project, type TimeEntryView, type User} from 'src/api/types'
   import api from 'src/api/api'
-  import {formatAmount, t, today, toISODate,} from 'i18n'
+  import {formatAmount, formatHours, replaceValues, t, today, toISODate} from 'i18n'
   import TimeEntryTable from 'src/pages/entries/TimeEntryTable.svelte'
   import {user} from 'src/stores/auth'
-  import FormField from 'src/forms/FormField.svelte'
   import MonthSelectField from 'src/forms/MonthSelectField.svelte'
   import ProjectSelect from 'src/pages/projects/ProjectSelect.svelte'
   import UserSelect from 'src/pages/users/UserSelect.svelte'
@@ -13,6 +12,7 @@
   import Modal from 'src/components/Modal.svelte'
   import InvoiceForm from 'src/pages/invoices/InvoiceForm.svelte'
   import TimeEntriesHourlyRatesForm from 'src/pages/entries/TimeEntriesHourlyRatesForm.svelte'
+  import {fly} from 'svelte/transition'
 
   export let projectId: Id<Project> = ''
   export let selectedEntryIds: string[] = []
@@ -32,7 +32,7 @@
     timeEntries = await api.get(`timeentries?${params}`)
   }
 
-  function onSaved(updatedEntries: TimeEntryView[]){
+  function onSaved(updatedEntries: TimeEntryView[]) {
     const updatedMap = new Map(updatedEntries.map(e => [e.entry.id, e]))
     timeEntries = timeEntries.map(e => updatedMap.get(e.entry.id) ?? e)
   }
@@ -49,41 +49,60 @@
   $: totalAmount = timeEntries?.filter(e => selectedEntryIds.includes(e.entry.id) && !e.entry.invoiceId)
     .sum(e => e.entry.hourlyRate * e.entry.hours)
 
-  $: if (!projectId){
+  $: if (!projectId) {
     selectedEntryIds = []
     selectEntries = false
   }
-
 </script>
 
-<MainPageLayout class="relative spaced" title={t.timeEntries.title}>
-  <div slot="after-title" class="flex flex-wrap items-center gap-4 ">
-    {#if $user.isAdmin && projectId}
-      <Button class={!selectEntries ? "primary" : "danger"} label={!selectEntries ? t.timeEntries.selectEntries : t.timeEntries.stopSelecting} onclick={() => selectEntries = !selectEntries}/>
-    {/if}
-    <ProjectSelect bind:projectId/>
-    <MonthSelectField bind:from bind:to emptyOption={t.general.choosePeriod}/>
-    <FormField title={t.timeEntries.fromDate} type="date" bind:value={from} max={[to, today].min()}/> -
-    <FormField title={t.timeEntries.toDate} type="date" bind:value={to} min={from} max={today}/>
+<MainPageLayout title={t.timeEntries.title}>
+  <svelte:fragment slot="after-title">
     {#if $user.isAdmin}
-      <UserSelect bind:userId/>
+      <Button class={selectEntries ? 'default' : 'primary'} icon={selectEntries ? 'x' : 'check'} disabled={!projectId}
+              title={projectId ? '' : t.invoices.chooseProject}
+              label={selectEntries ? t.timeEntries.stopSelecting : t.timeEntries.selectEntries} onclick={() => selectEntries = !selectEntries}/>
     {/if}
-  </div>
-  <div class="text-lg font-semibold">{t.timeEntries.totalHours}: {totalHours}</div>
-  <TimeEntryTable bind:selectedEntryIds={selectedEntryIds} {selectEntries} {timeEntries} onSaved={() => from && to && loadEntries(from, to, projectId, userId)}/>
+  </svelte:fragment>
+
+  <svelte:fragment slot="toolbar">
+    <ProjectSelect bind:projectId class="w-full sm:w-64"/>
+    {#if $user.isAdmin}
+      <UserSelect bind:userId class="w-full sm:w-44"/>
+    {/if}
+    <MonthSelectField bind:from bind:to emptyOption={t.general.choosePeriod} title={t.general.choosePeriod} class="w-full sm:w-44"/>
+    <div class="flex items-center gap-1.5">
+      <input type="date" class="input w-38" bind:value={from} max={[to, today].min()} title={t.timeEntries.fromDate} aria-label={t.timeEntries.fromDate}>
+      <span class="text-stone-400">–</span>
+      <input type="date" class="input w-38" bind:value={to} min={from} max={today} title={t.timeEntries.toDate} aria-label={t.timeEntries.toDate}>
+    </div>
+    {#if timeEntries}
+      <div class="ml-auto text-sm text-stone-500 tabular-nums">
+        {replaceValues(t.timeEntries.entries, {count: timeEntries.length})} · <span class="font-semibold text-ink">{formatHours(totalHours)} h</span>
+      </div>
+    {/if}
+  </svelte:fragment>
+
+  <TimeEntryTable bind:selectedEntryIds {selectEntries} {timeEntries} onSaved={() => from && to && loadEntries(from, to, projectId, userId)}/>
+
   {#if selectedEntryIds.length > 0 && $user.isAdmin}
-    <div class="bg-white shadow-lg border border-b-black fixed bottom-2 left-2 justify-items-center space-y-1 px-2 py-2 rounded-md">
-      <div class="font-bold">{t.invoices.totalAmount}: {formatAmount(totalAmount)}</div>
-      <Button class="primary" label={t.invoices.create} onclick={() => createInvoice = true}/>
-      <Button class="primary" label={t.timeEntries.editEntries} onclick={() => editEntries = true}/>
+    <div class="h-20"></div>
+    <div transition:fly={{y: 16, duration: 200}}
+         class="fixed inset-x-4 bottom-4 z-20 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-ink py-2.5 pr-2.5 pl-5 text-sm text-white shadow-xl shadow-stone-900/20
+                sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 lg:ml-30">
+      <span class="text-stone-300 tabular-nums">{t.timeEntries.selected}: <span class="font-medium text-white">{selectedEntryIds.length}</span></span>
+      <span class="font-semibold tabular-nums">{formatAmount(totalAmount)}</span>
+      <div class="ml-auto flex gap-1.5">
+        <Button class="ghost text-stone-300! hover:bg-white/10! hover:text-white!" size="sm" label={t.timeEntries.changeRate} onclick={() => editEntries = true}/>
+        <Button class="bg-white text-ink hover:bg-stone-100" size="sm" label={t.invoices.create} onclick={() => createInvoice = true}/>
+      </div>
     </div>
   {/if}
 </MainPageLayout>
 
-<Modal title={t.invoices.create} bind:show={createInvoice}>
+<Modal title={t.invoices.create} bind:show={createInvoice} wide>
   <InvoiceForm {selectedEntryIds} bind:show={createInvoice}/>
 </Modal>
 
-<Modal title={t.timeEntries.editEntries} bind:show={editEntries}>
+<Modal title={t.timeEntries.changeRate} bind:show={editEntries}>
   <TimeEntriesHourlyRatesForm {selectedEntryIds} {onSaved} bind:show={editEntries}/>
 </Modal>

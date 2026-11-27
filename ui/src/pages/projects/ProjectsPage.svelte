@@ -7,61 +7,60 @@
   import {Link} from '@keksworks/svelte-tiny-router'
   import {user} from 'src/stores/auth'
   import CheckboxField from 'src/forms/CheckboxField.svelte'
-  import {isOverBudget} from 'src/pages/projects/context'
+  import SegmentedControl from 'src/components/SegmentedControl.svelte'
+  import Spinner from 'src/components/Spinner.svelte'
+  import ProjectCard from 'src/pages/projects/ProjectCard.svelte'
 
   const SHOW_MY_PROJECTS_KEY = 'showMyProjects'
 
-  let projects: Project[] = []
-  let isMyProjects: boolean = localStorage.getItem(SHOW_MY_PROJECTS_KEY) === 'true'
-  let showDeleted: boolean = false
   export let customerId: Id<Customer>
 
-  async function load(customerId?: Id<Customer>, myProjects?: Boolean, includeDeleted?: Boolean) {
+  let projects: Project[] | undefined
+  let scope = localStorage.getItem(SHOW_MY_PROJECTS_KEY) === 'true' ? 'my' : 'all'
+  let showDeleted = false
+
+  async function load(customerId?: Id<Customer>, myProjects?: boolean, includeDeleted?: boolean) {
     const params = new URLSearchParams()
-    if (myProjects) params.append('myProjects', myProjects.toString())
-    if (includeDeleted) params.append('includeDeleted', includeDeleted.toString())
-    let url = `projects?${params}`
-    if (customerId) url = `customers/${customerId}/projects`
-    projects = await api.get(url)
+    if (myProjects) params.append('myProjects', 'true')
+    if (includeDeleted) params.append('includeDeleted', 'true')
+    projects = await api.get(customerId ? `customers/${customerId}/projects` : `projects?${params}`)
   }
 
-  function showMyProjects(myProjects: boolean) {
-    localStorage.setItem(SHOW_MY_PROJECTS_KEY, String(myProjects))
-  }
-
-  $: showMyProjects(isMyProjects)
-  $: {load(customerId, isMyProjects, showDeleted)}
+  $: localStorage.setItem(SHOW_MY_PROJECTS_KEY, String(scope == 'my'))
+  $: load(customerId, scope == 'my', showDeleted)
+  $: customerName = customerId && projects?.[0]?.customerName
 </script>
 
-<MainPageLayout class="relative" title={t.projects.title}>
-  <div slot="after-title" class="flex items-center gap-4">
-    {#if $user.isAdmin || $user.isInternal}
-      {#if !customerId}
-        <input type="checkbox" title={t.projects.showMyProjects} bind:checked={isMyProjects}>
-        {t.projects.showMyProjects}
-      {/if}
+<MainPageLayout title={customerName || t.projects.title}>
+  <svelte:fragment slot="breadcrumb">
+    {#if customerId}
+      <Link to="/customers" class="mb-1 inline-block text-[13px] text-stone-500 hover:text-ink">{t.customers.title}</Link>
+    {/if}
+  </svelte:fragment>
+  <svelte:fragment slot="after-title">
+    {#if $user.isAdmin}
+      <ProjectFormModal class="primary" icon="plus" project={customerId ? {customerId} as Project : undefined}/>
+    {/if}
+  </svelte:fragment>
+
+  <svelte:fragment slot="toolbar">
+    {#if !customerId && ($user.isAdmin || $user.isInternal)}
+      <SegmentedControl bind:value={scope} label={t.projects.title} options={{my: t.projects.myProjects, all: t.projects.all}}/>
       {#if $user.isAdmin}
-        {#if !customerId}
-          <CheckboxField label={t.projects.showDeleted} title={t.projects.showDeleted} onchange={() => showDeleted = !showDeleted}/>
-        {/if}
-        <ProjectFormModal/>
+        <CheckboxField class="ml-2" label={t.projects.showDeleted} bind:checked={showDeleted}/>
       {/if}
     {/if}
-  </div>
-  <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 my-3 text-lg">
-    {#each projects ?? [] as project}
-      <Link to="/projects/{project.id}" class="flex flex-col border border-gray-300 rounded-lg px-4 py-3 bg-white hover:bg-stone-50">
-        <h4>{project.customerName} - {project.name}</h4>
-        <div class="flex justify-end gap-4 text-sm mt-auto">
-          {#if isOverBudget(project)}
-            <p><span class="font-medium text-red-700">{t.projects.overBudget}</span></p>
-          {/if}
-          {#if project.status == 'DELETED'}
-            <p><span class="font-medium text-red-700">{project.status}</span></p>
-          {/if}
-          <div class="w-5 h-5 rounded " style="background-color:{project.color}"></div>
-        </div>
-      </Link>
-    {/each}
-  </div>
+  </svelte:fragment>
+
+  {#if !projects}
+    <Spinner/>
+  {:else if !projects.length}
+    <div class="rounded-lg border border-dashed border-stone-300 py-16 text-center text-sm text-stone-400">{t.projects.noProjects}</div>
+  {:else}
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {#each projects as project (project.id)}
+        <ProjectCard {project}/>
+      {/each}
+    </div>
+  {/if}
 </MainPageLayout>

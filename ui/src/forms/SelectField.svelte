@@ -23,7 +23,7 @@
 </script>
 
 <FormField bind:id {label} {required} class={$$props.class}>
-  <select {id} bind:this={select} class={$$props.selectClass ?? ''}
+  <select {id} bind:this={select} class={$$props.selectClass ?? ''} title={$$props.title} aria-label={label ? undefined : $$props.title}
           bind:value {required} {disabled} {onchange}>
     {#if emptyOption !== false || placeholder}
       <option value="" disabled={!!placeholder} hidden={!!placeholder && !value}>{emptyOption || placeholder}</option>
@@ -33,11 +33,3 @@
     {/each}
   </select>
 </FormField>
-
-<style>
-  select {
-    padding-right: 2em !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-</style>

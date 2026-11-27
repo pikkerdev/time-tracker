@@ -1,18 +1,16 @@
 <script lang="ts">
-  import type {FlyParams} from 'svelte/transition'
-  import {fade, fly} from 'svelte/transition'
-  import Icon from 'src/icons/Icon.svelte'
+  import {fade, scale} from 'svelte/transition'
   import {onDestroy} from 'svelte'
   import {t} from 'i18n'
+  import Button from 'src/components/Button.svelte'
 
   export let title: string = ''
   export let show: any|false = true
   export let wide = false
-  export let flyParams: FlyParams = {y: -500, duration: 400}
 
   let modal: HTMLElement
   $: if (modal) document.body.appendChild(modal)
-  $: document.body.classList.toggle('modal-open', show)
+  $: document.body.classList.toggle('modal-open', !!show)
 
   function close() {
     show = false
@@ -31,21 +29,18 @@
 <svelte:window {onkeyup}/>
 
 {#if show}
-  <div bind:this={modal} class="modal transition-opacity fixed z-40 inset-0 overflow-y-auto" transition:fade={{duration: flyParams.duration}}>
-    <div class="flex items-center justify-center min-h-screen p-4 md:pb-20 text-center">
-      <div class="fixed inset-0 bg-gray-500/75 transition-opacity"></div>
-
-      <div class="w-full {wide ? 'max-w-7xl': 'max-w-xl'} relative inline-block bg-white rounded-sm p-6 md:p-10 text-left overflow-hidden shadow-xl transform transition-all align-middle"
-           role="dialog" transition:fly={flyParams}>
-        <div class="block absolute top-0 right-0 pt-4 md:pt-8 pr-4 md:pr-8">
-          <button type="button" onclick={close} title={t.general.close}
-                  class="bg-white flex hover:bg-gray-100 items-center justify-center text-gray-400 hover:text-gray-500 h-10 w-10 rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500">
-            <Icon name="x"/>
-          </button>
+  <div bind:this={modal} class="modal fixed inset-0 z-40 overflow-y-auto">
+    <div class="fixed inset-0 bg-stone-900/30" transition:fade={{duration: 150}} onclick={close} role="presentation"></div>
+    <div class="relative flex min-h-full items-start justify-center p-4 sm:items-center sm:p-6">
+      <div class="relative w-full {wide ? 'max-w-3xl' : 'max-w-lg'} rounded-xl bg-white shadow-xl shadow-stone-900/10 ring-1 ring-stone-900/5"
+           role="dialog" aria-modal="true" aria-label={title || undefined} transition:scale={{start: 0.97, duration: 150}}>
+        <div class="flex items-center justify-between gap-4 px-6 pt-5">
+          <h2 class="text-base">{title}</h2>
+          <Button class="ghost -mr-2" size="sm" icon="x" title={t.general.close} onclick={close}/>
         </div>
-
-        {#if title}<h5 class="mb-4">{title}</h5>{/if}
-        <slot/>
+        <div class="px-6 pt-4 pb-6">
+          <slot/>
+        </div>
       </div>
     </div>
   </div>

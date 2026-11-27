@@ -44,16 +44,20 @@
       else value = pastedValue[0]
     }
   }
-
 </script>
 
-<FormField {label} bind:id {required} >
-  <input {id} {required} type="text" maxlength="9" bind:value oninput={handleInput} onpaste={handlePaste} {...$$restProps}/>
+<FormField {label} bind:id {required}>
+  <input {id} {required} type="text" inputmode="numeric" maxlength="9" bind:value oninput={handleInput} onpaste={handlePaste} {...$$restProps}/>
+  {#if storyIds?.length}
+    <div class="mt-2 flex flex-wrap gap-1.5">
+      {#each storyIds as s, i}
+        <span class="inline-flex h-7 items-center gap-1.5 rounded-md bg-stone-100 pr-1 pl-2 text-xs font-medium tabular-nums text-stone-700 ring-1 ring-stone-200 ring-inset">
+          <Icon name="storytracker" class="size-3.5"/>{s}
+          <button type="button" class="rounded p-0.5 text-stone-400 hover:bg-stone-200 hover:text-ink" onclick={() => remove(i)} aria-label="Remove {s}">
+            <Icon name="x" class="size-3"/>
+          </button>
+        </span>
+      {/each}
+    </div>
+  {/if}
 </FormField>
-<div class="flex flex-wrap gap-1.5">
-  {#each storyIds as s, i}
-      <div class="bg-blue-200 rounded-md px-1 flex items-center gap-1">
-        <Icon name="storytracker"/> {s} <button type="button" class="ml-1 py-0.5" onclick={() => remove(i)}>✕</button>
-      </div>
-    {/each}
-</div>

@@ -62,18 +62,26 @@
   }
 </script>
 
-<Form {submit}>
-  <FormField bind:value={req.title} label={t.invoices.invoiceTitle}/>
-  <FormField bind:value={req.description} label={t.invoices.description}/>
-  <FormField bind:value={req.date} label={t.invoices.date} type="date"/>
-  <FormField bind:value={req.dueDate} label={t.invoices.dueDate} type="date" min={req.date}/>
-  <MonthSelectField bind:from={req.revenueMonth} to={undefined} label={t.invoices.revenueMonth}/>
+<Form {submit} class="flex flex-col gap-4">
+  <div class="grid gap-4 sm:grid-cols-2">
+    <FormField bind:value={req.title} label={t.invoices.invoiceTitle} autofocus/>
+    <FormField bind:value={req.description} label={t.invoices.description}/>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <FormField bind:value={req.date} label={t.invoices.date} type="date"/>
+    <FormField bind:value={req.dueDate} label={t.invoices.dueDate} type="date" min={req.date}/>
+    <MonthSelectField bind:from={req.revenueMonth} to={undefined} label={t.invoices.revenueMonth}/>
+  </div>
   {#if !isEdit}
-    <CheckboxField label={t.invoices.fixedPrice} bind:checked={fixedPrice}/>
-    {#if fixedPrice}
-      <p class="text-sm text-gray-500">{t.invoices.fixedPriceHelp}</p>
-    {/if}
+    <div class="rounded-lg border border-stone-200 bg-stone-50 px-4 py-3">
+      <CheckboxField label={t.invoices.fixedPrice} bind:checked={fixedPrice}/>
+      {#if fixedPrice}
+        <p class="mt-1.5 pl-6 text-[13px] text-stone-500">{t.invoices.fixedPriceHelp}</p>
+      {/if}
+    </div>
   {/if}
   <InvoiceRowField bind:rows={req.rows} label={t.invoices.customRows}/>
-  <Button class="primary" label={isEdit ? t.invoices.save : t.invoices.create} type="submit"/>
+  <div class="form-actions">
+    <Button class="primary" label={isEdit ? t.invoices.save : t.invoices.create} type="submit"/>
+  </div>
 </Form>

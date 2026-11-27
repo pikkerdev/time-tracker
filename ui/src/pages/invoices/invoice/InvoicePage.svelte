@@ -5,7 +5,7 @@
   import {InvoiceStatus} from 'src/api/types'
   import {onMount} from 'svelte'
   import api from 'src/api/api'
-  import SelectField from 'src/forms/SelectField.svelte'
+  import SegmentedControl from 'src/components/SegmentedControl.svelte'
 
   export let id: InvoiceId
 
@@ -35,16 +35,17 @@
 </svelte:head>
 
 
-<div class="fixed top-2 left-2 flex items-center gap-2 no-print">
-  <Button class="rounded-full! size-12! bg-white" icon="arrowhead-left" iconClass="size-6!"
-          onclick={() => window.close()}/>
-  <Button class="rounded-full! size-12! bg-primary text-white" icon="printer" iconClass="size-6!" onclick={print}/>
-  <SelectField options={langsOptions} value={lang} onchange={(e) => changeLangInUrl(e.currentTarget.value)}/>
+<div class="no-print sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 py-2.5 backdrop-blur">
+  <Button class="ghost" icon="arrowhead-left" label={t.general.back} onclick={() => history.length > 1 ? history.back() : window.close()}/>
+  <div class="flex items-center gap-2">
+    <SegmentedControl options={langsOptions} value={lang} label="Language" onchange={changeLangInUrl}/>
+    <Button class="primary" icon="printer" label={t.general.print} onclick={print}/>
+  </div>
 </div>
 
-<div class="invoice-bg flex justify-center p-8 bg-gray-100 min-h-screen">
+<div class="invoice-bg flex justify-center p-4 sm:p-8 bg-stone-100 min-h-screen">
   <div
-    class="invoice-page bg-white box-border w-[210mm] min-h-[297mm] p-[20mm_25mm] shadow-lg print:w-full print:min-h-0 print:p-[15mm_20mm] print:shadow-none">
+    class="invoice-page bg-white box-border w-[210mm] min-h-[297mm] p-[20mm_25mm] shadow-sm ring-1 ring-stone-900/5 print:ring-0 print:w-full print:min-h-0 print:p-[15mm_20mm] print:shadow-none">
     <header class="flex justify-between mb-4 pb-2 border-b-2 border-gray-800">
       <div class="flex flex-col items-start justify-between">
         <img alt="Logo" class="h-12 print:h-8" src="/own-logo.svg"/>

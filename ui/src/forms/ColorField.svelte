@@ -2,28 +2,29 @@
   import FormField from './FormField.svelte'
 
   export let label: string | undefined = undefined
-  export let value: string | number = '#4a90e2'
-  export let unit = ''
-  export let min = 0
-  export let maxlength = 10
+  export let value: string = '#4a90e2'
   export let id: string | undefined = undefined
-
-  interface $$Events {input: FormEvent; change: FormEvent}
 </script>
 
-<FormField bind:id {label} type="number" {min} {maxlength} bind:value style="padding-right: {unit.length / 2 + 1.5}em" on:input on:change {...$$restProps}>
-  <input {id} type="color" bind:value={value} style="width: 70px; height: 40px; background-color: {value}"/>
-
+<FormField bind:id {label} let:id>
+  <div class="flex gap-2">
+    <input type="color" bind:value aria-label={label} class="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-stone-300 bg-white p-1 shadow-xs"/>
+    <input {id} type="text" bind:value maxlength="7" pattern="#[0-9a-fA-F]{'{6}'}" class="font-mono uppercase"/>
+  </div>
 </FormField>
 
 <style>
+  input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
   input[type="color"]::-webkit-color-swatch {
     border: none;
-    background: transparent !important;
+    border-radius: 4px;
   }
 
   input[type="color"]::-moz-color-swatch {
     border: none;
-    background: transparent !important;
+    border-radius: 4px;
   }
 </style>

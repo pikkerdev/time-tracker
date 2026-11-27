@@ -18,6 +18,7 @@
   export let member = {} as ProjectMemberRequest
   export let onSaved: (member: ProjectMemberUser) => void
 
+  const roleOptions = Object.fromEntries(Object.values(ProjectMemberRole).map(r => [r, t.members.roles[r]]))
 
   async function submit() {
     onSaved(await api.post<ProjectMemberUser>(`projects/${projectId}/members`, member))
@@ -25,10 +26,14 @@
   }
 </script>
 
-<Form {submit}>
+<Form {submit} class="flex flex-col gap-4">
   <FormField label={t.users.email} bind:value={member.email} type="email" autofocus/>
-  <FormField label={t.users.firstName} required={false} bind:value={member.firstName}/>
-  <FormField label={t.users.lastName} required={false} bind:value={member.lastName}/>
-  <SelectField label={t.users.role} bind:value={member.role} options={ProjectMemberRole}/>
-  <Button type="submit" label={t.general.save}/>
+  <div class="grid grid-cols-2 gap-3">
+    <FormField label={t.users.firstName} required={false} bind:value={member.firstName}/>
+    <FormField label={t.users.lastName} required={false} bind:value={member.lastName}/>
+  </div>
+  <SelectField label={t.users.role} bind:value={member.role} options={roleOptions}/>
+  <div class="form-actions">
+    <Button type="submit" class="primary" label={t.general.save}/>
+  </div>
 </Form>

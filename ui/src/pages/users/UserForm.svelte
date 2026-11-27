@@ -13,7 +13,6 @@
   export let user = {} as User
   export let onSaved: (user: User) => void = () => {}
 
-  let authRoles = AuthRole
 
   async function submit() {
     user = await api.post(`users/${user.id}`, user)
@@ -22,8 +21,10 @@
   }
 </script>
 
-<Form {submit}>
+<Form {submit} class="flex flex-col gap-4">
   <PhoneField label={t.users.phone} bind:value={user.phone} countryCode={COUNTRY_CODE} required={false}/>
-  <SelectField label={t.users.role} bind:value={user.authRole} options={authRoles}/>
-  <Button type="submit" label={t.general.save} class="primary"/>
+  <SelectField label={t.users.role} bind:value={user.authRole} options={Object.fromEntries(Object.values(AuthRole).map(r => [r, r.toTitleCase()]))}/>
+  <div class="form-actions">
+    <Button type="submit" label={t.general.save} class="primary"/>
+  </div>
 </Form>

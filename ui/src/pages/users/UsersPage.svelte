@@ -4,46 +4,53 @@
   import {t} from 'i18n'
   import {onMount} from 'svelte'
   import api from 'src/api/api'
-  import { type User} from 'src/api/types'
+  import {AuthRole, type User} from 'src/api/types'
   import Button from 'src/components/Button.svelte'
+  import Badge from 'src/components/Badge.svelte'
   import Modal from 'src/components/Modal.svelte'
   import UserForm from 'src/pages/users/UserForm.svelte'
+  import UserAvatar from 'src/layout/UserAvatar.svelte'
 
-  let users: User[] = []
+  const roleTones = {[AuthRole.ADMIN]: 'warning', [AuthRole.INTERNAL]: 'info', [AuthRole.EXTERNAL]: 'neutral', [AuthRole.CUSTOMER]: 'neutral'} as const
+
+  let users: User[]
   let edit: User|false = false
 
-  onMount(
-    async () => users = await api.get('users')
-  )
+  onMount(async () => users = await api.get('users'))
 
   function onSaved(user: User) {
     users = users.replaceById(user)
     edit = false
   }
-
 </script>
 
-<MainPageLayout class="relative flex flex-col gap-4" title={t.users.title}>
+<MainPageLayout title={t.users.title}>
   <SortableTable columns={[
-    'name',
-    'email',
-    'phone',
+    [t.users.name, 'name'],
+    [t.users.phone, 'phone'],
     [t.users.role, u => u.authRole],
-    ['', '']
+    ''
   ]} items={users} let:item>
     <tr>
-      <td>{item.name}</td>
-      <td>{item.email}</td>
-      <td>{item.phone}</td>
-      <td>{item.authRole}</td>
       <td>
-        <Button label={t.general.edit} onclick={() => edit = structuredClone(item)}/>
+        <div class="flex items-center gap-3">
+          <UserAvatar user={item}/>
+          <div class="min-w-0 leading-tight">
+            <div class="truncate font-medium text-ink">{item.name}</div>
+            <div class="truncate text-xs text-stone-500">{item.email}</div>
+          </div>
+        </div>
+      </td>
+      <td class="tabular-nums text-stone-600">{item.phone ?? ''}</td>
+      <td><Badge tone={roleTones[item.authRole]} label={item.authRole.toTitleCase()}/></td>
+      <td class="w-px">
+        <Button class="ghost" size="sm" icon="pencil" title={t.general.edit} onclick={() => edit = structuredClone(item)}/>
       </td>
     </tr>
   </SortableTable>
 </MainPageLayout>
 
-<Modal title={t.users.user} bind:show={edit}>
+<Modal title={edit ? edit.name : t.users.user} bind:show={edit}>
   {#if edit}
     <UserForm user={edit} {onSaved}/>
   {/if}

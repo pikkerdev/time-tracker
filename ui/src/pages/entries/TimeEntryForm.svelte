@@ -1,6 +1,6 @@
 <script lang="ts">
   import Form from 'src/forms/Form.svelte'
-  import {t, today} from 'i18n'
+  import {formatCurrency, t, today} from 'i18n'
   import type {Project, TimeEntry} from 'src/api/types'
   import FormField from 'src/forms/FormField.svelte'
   import NumberField from 'src/forms/NumberField.svelte'
@@ -33,20 +33,21 @@
     onSaved()
     show = false
   }
-
 </script>
 
-<Form {submit}>
+<Form {submit} class="flex flex-col gap-4">
   <ProjectSelect bind:projectId={timeEntry.projectId} bind:project showLastProject={true} localStorageKey={LAST_PROJECT_KEY}/>
   {#if !isNew}
-    <FormField label={t.timeEntries.date} type="date" bind:value={timeEntry.date} max={today}/>
-    <NumberField label={t.projects.hourlyRate} bind:value={timeEntry.hourlyRate} step="0.01"/>
+    <div class="grid grid-cols-2 gap-3">
+      <FormField label={t.timeEntries.date} type="date" bind:value={timeEntry.date} max={today}/>
+      <NumberField label={t.projects.hourlyRate} bind:value={timeEntry.hourlyRate} step="0.01" unit={formatCurrency(project?.currency)}/>
+    </div>
   {/if}
-  <div class="grid grid-cols-2 gap-2">
+  <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
     <EntryActivityEditor label={t.timeEntries.activity} bind:activity={timeEntry.activity} projectActivities={project?.activities}/>
-    <NumberField label={t.timeEntries.hours} bind:value={timeEntry.hours} step={0.1}/>
+    <NumberField label={t.timeEntries.hours} bind:value={timeEntry.hours} step={0.1} unit="h"/>
   </div>
   <TimeEntryStoryIdField label={t.timeEntries.storyIds} required={false} bind:storyIds={timeEntry.storyIds}/>
-  <TextAreaField label={t.timeEntries.description} required={false} bind:value={timeEntry.description}/>
-  <Button type="submit" label={t.general.save} class="primary"/>
+  <TextAreaField label={t.timeEntries.description} required={false} rows={3} bind:value={timeEntry.description}/>
+  <Button type="submit" label={t.general.save} class="primary mt-1 w-full"/>
 </Form>

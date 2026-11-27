@@ -6,6 +6,10 @@
     "intro": "Time tracker is a simple and clean alternative to other time tracking tools",
     "slogan": "Sometimes less is more"
   },
+  "nav": {
+    "logTime": "Log time",
+    "menu": "Menu"
+  },
   "general": {
     "close": "Close",
     "confirm": "Confirm",
@@ -26,7 +30,11 @@
     "showDeleted": "Show deleted",
     "setActive": "Set active",
     "statusSetTo": "Status set to",
-    "last12Months": "Last 12 months "
+    "last12Months": "Last 12 months ",
+    "back": "Back",
+    "print": "Print",
+    "more": "More actions",
+    "cancel": "Cancel"
   },
   "errors": {
     "technical": "Technical error, please try again",
@@ -46,7 +54,10 @@
     "codeSent": "Code sent to {email}, check your email and enter it below",
     "code": "Login code",
     "logout": "Logout",
-    "noUser": "User not found"
+    "noUser": "User not found",
+    "title": "Sign in",
+    "or": "or",
+    "continueWithGoogle": "Continue with Google"
   },
   "customers": {
     "title": "Customers",
@@ -61,7 +72,8 @@
     "email": "Email",
     "invoiceEmail": "Invoice Email",
     "phone": "Phone number",
-    "details": "Show Details"
+    "details": "Show Details",
+    "contact": "Contact"
   },
   "projects": {
     "title": "Projects",
@@ -94,7 +106,10 @@
     "unbilledRevenue": "Unbilled revenue",
     "color": "Color",
     "monthlyHours": "Monthly hours",
-    "monthlyHoursAndRevenue": "Monthly hours, work value and revenue"
+    "monthlyHoursAndRevenue": "Monthly hours, work value and revenue",
+    "noProjects": "No projects yet",
+    "details": "Details",
+    "rate": "Rate"
   },
   "users": {
     "title": "Users",
@@ -138,7 +153,14 @@
     "stopSelecting": "Stop selecting",
     "noEntries": "No Entries",
     "totalHours": "Total hours",
-    "allUsers": "All users"
+    "allUsers": "All users",
+    "newEntry": "New entry",
+    "editEntry": "Edit entry",
+    "today": "Today",
+    "entries": "{count|one:# entry|other:# entries}",
+    "noEntriesForDay": "Nothing logged for this day",
+    "changeRate": "Change rate",
+    "invoiced": "Invoiced"
   },
   "invoices": {
     "title": "Invoices",
@@ -195,7 +217,12 @@
     "selected": "Selected",
     "fixedPrice": "Fixed price / lump-sum invoice",
     "fixedPriceHelp": "Selected hours will be marked as billed, but only the custom rows below will be added to the invoice",
-    "fixedPriceAmountRequired": "Fixed price invoice must have a row with an amount greater than 0"
+    "fixedPriceAmountRequired": "Fixed price invoice must have a row with an amount greater than 0",
+    "markSent": "Mark as sent",
+    "markPaid": "Mark as paid",
+    "registerPayment": "Register payment",
+    "issued": "Issued",
+    "openInvoices": "Open invoices"
   },
   "company": {
     "name": "Pikker Technology OÜ",

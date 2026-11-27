@@ -15,47 +15,52 @@
 
   export let project = {} as Project
   export let label = t.projects.new
-
-  $: newProject = project
+  export let icon = ''
 
   const isNew = !project.id
+  const billedRoles = Object.values(ProjectMemberRole).filter(r => r !== ProjectMemberRole.CUSTOMER)
   let customers = [] as Customer[]
-  let billedRoles = Object.values(ProjectMemberRole).filter(r => r !== ProjectMemberRole.CUSTOMER)
-
   let show = false
-
-  $: if (!project.hourlyRates) project.hourlyRates = {}
+  let form = {} as Project
 
   async function submit() {
-    project = await api.post('projects' + (isNew ? '' : '/' + project.id), newProject) as Project
+    project = await api.post('projects' + (isNew ? '' : '/' + project.id), form) as Project
     project.customerName = customers.find(c => c.id === project.customerId)?.name
     showToast(t.general.saved)
     show = false
-    if (isNew) setTimeout(() => navigate(`/projects/${project.id}`), 500)
+    if (isNew) navigate(`/projects/${project.id}`)
   }
 
   async function onclick() {
+    form = structuredClone({...project, hourlyRates: project.hourlyRates ?? {}, color: project.color ?? '#1c1e2b'})
     show = true
     customers = await api.get('customers')
   }
 </script>
 
-<Button {label} {onclick}/>
+<Button {label} {icon} {onclick} class={$$props.class ?? 'default'}/>
 
 <Modal bind:show title={label}>
-  <Form {submit}>
-    <SelectField label={t.customers.customer} bind:value={newProject.customerId} options={Object.values(customers).map(c => [c.id, c.name]).toObject()} emptyOption=""/>
-    <FormField label={t.projects.name} bind:value={newProject.name}/>
-    <TextAreaField label={t.projects.description} bind:value={newProject.description} rows={3} required={false}/>
-    <p class="block text-sm font-medium text-gray-700">{t.projects.hourlyRates}</p>
-    <div class="ml-4 spaced">
-      {#each billedRoles as role}
-        <NumberField label={t.members.roles[role]} bind:value={newProject.hourlyRates[role]} unit={formatCurrency(newProject.currency)} step="0.01"/>
-      {/each}
+  <Form {submit} class="flex flex-col gap-4">
+    <SelectField label={t.customers.customer} bind:value={form.customerId} options={customers.map(c => [c.id, c.name]).toObject()} emptyOption=""/>
+    <FormField label={t.projects.name} bind:value={form.name}/>
+    <TextAreaField label={t.projects.description} bind:value={form.description} rows={3} required={false}/>
+    <fieldset>
+      <legend class="field-label">{t.projects.hourlyRates}</legend>
+      <div class="grid grid-cols-3 gap-3">
+        {#each billedRoles as role}
+          <NumberField label={t.members.roles[role]} class="[&_label]:font-normal [&_label]:text-stone-500" bind:value={form.hourlyRates[role]} unit={formatCurrency(form.currency)} step="0.01"/>
+        {/each}
+      </div>
+    </fieldset>
+    <div class="grid grid-cols-2 gap-3">
+      <NumberField label={t.projects.budget} bind:value={form.budget} unit={formatCurrency(form.currency)} step="0.01"/>
+      <ColorField label={t.projects.color} bind:value={form.color}/>
     </div>
-    <ColorField label={t.projects.color} bind:value={newProject.color} />
-    <NumberField label={t.projects.budget} bind:value={newProject.budget} unit={formatCurrency(newProject.currency)} step="0.01"/>
-    <FormField label={t.projects.storyTrackerId} bind:value={newProject.storyTrackerId} required={false}/>
-    <Button type="submit" label={t.general.save} class="primary"/>
+    <FormField label={t.projects.storyTrackerId} bind:value={form.storyTrackerId} required={false}/>
+    <div class="form-actions">
+      <Button label={t.general.cancel} onclick={() => show = false}/>
+      <Button type="submit" label={t.general.save} class="primary"/>
+    </div>
   </Form>
 </Modal>

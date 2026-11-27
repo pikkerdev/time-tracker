@@ -48,6 +48,10 @@ export function formatAmount(amount: number, currency = 'EUR') {
   return `${grouped}.${decimals}\u00A0${formatCurrency(currency)}`
 }
 
+export function formatHours(hours: number) {
+  return String(+(hours ?? 0).toFixed(2))
+}
+
 export function formatDate(date: Date | string) {
   return new Date(date).toLocaleDateString()
 }

@@ -14,6 +14,6 @@
   })
 </script>
 
-<SelectField bind:value={userId}
+<SelectField bind:value={userId} class={$$props.class} title={t.users.user}
              emptyOption={t.timeEntries.allUsers}
              options={users.map(u => [u.id, u.name]).toObject()}/>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import {t} from 'i18n'
+  import Icon from 'src/icons/Icon.svelte'
 
   export let label: string|undefined = undefined
   export let helpText = ''
@@ -19,35 +20,17 @@
 
 <div class="form-field {$$props.class ?? ''}">
   {#if label}
-    <label for={id}>
+    <label for={id} class="field-label">
       {label}
-      {#if helpText}<span class="help-text" title={helpText}>ⓘ</span>{/if}
-      {#if !required}<span class="text-muted">({t.general.optional})</span>{/if}
+      {#if !required}<span class="font-normal text-stone-400">· {t.general.optional}</span>{/if}
+      {#if helpText}<span title={helpText} class="ml-0.5 inline-flex align-[-2px] text-stone-400"><Icon name="info-circle"/></span>{/if}
     </label>
   {/if}
   <slot {id}>
-    <div class="flex relative">
-      <input {id} bind:this={input} bind:value on:input on:change on:focus on:blur on:keydown on:paste {minlength} {maxlength} {required} {...$$restProps} class="">
+    <div class="relative flex">
+      <input {id} bind:this={input} bind:value on:input on:change on:focus on:blur on:keydown on:paste {minlength} {maxlength} {required} aria-label={label ? undefined : $$restProps.title} {...$$restProps} class="input">
       <slot name="after"/>
     </div>
   </slot>
 </div>
 
-<style lang="postcss">
-  @reference 'src/global.css';
-  label {
-    @apply block text-sm font-medium text-gray-700;
-  }
-
-  :global(.form-field label) {
-    @apply mb-1;
-  }
-
-  :global(.form-field input, .form-field select, .form-field textarea) {
-    @apply block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm sm:text-sm focus:outline-none focus:ring-primary-500 focus:ring-1 focus:border-primary-500 disabled:bg-gray-100;
-  }
-
-  :global(.form-field.lg input, .form-field.lg select, .form-field.lg textarea) {
-    @apply text-lg;
-  }
-</style>

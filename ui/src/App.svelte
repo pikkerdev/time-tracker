@@ -6,7 +6,7 @@
   import ProjectsPage from 'src/pages/projects/ProjectsPage.svelte'
   import ProjectPage from 'src/pages/projects/project/ProjectPage.svelte'
   import UsersPage from 'src/pages/users/UsersPage.svelte'
-  import Header from 'src/layout/Header.svelte'
+  import Sidebar from 'src/layout/Sidebar.svelte'
   import TimeEntriesPage from 'src/pages/entries/TimeEntriesPage.svelte'
   import TimeEntryPage from 'src/pages/entries/entry/TimeEntryPage.svelte'
   import {onMount} from 'svelte'
@@ -31,23 +31,23 @@
 
 <Toasts/>
 
-<slot/>
-
-<div class="min-h-screen flex flex-col">
-  {#if !$activePath.startsWith("/invoices/")}
-    <Header/>
+<div class="min-h-screen lg:flex">
+  {#if $user && !$activePath.startsWith('/invoices/')}
+    <Sidebar/>
   {/if}
-  <Router>
-    <Route path="/" component={HomePage}/>
-    <Route path="/login" component={LoginPage}/>
-    <Route path="/entry" component={TimeEntryPage}/>
-    <Route path="/customers" component={CustomersPage}/>
-    <Route path="/projects" component={ProjectsPage}/>
-    <Route path="/projects/:id" component={ProjectPage}/>
-    <Route path="/timeentries" component={TimeEntriesPage}/>
-    <Route path="/customers/:customerId/projects" component={ProjectsPage}/>
-    <Route path="/users" component={UsersPage}/>
-    <Route path="/invoices" component={InvoicesPage}/>
-    <Route path="/invoices/:id" component={InvoicePage}/>
-  </Router>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <Router>
+      <Route path="/" component={HomePage}/>
+      <Route path="/login" component={LoginPage}/>
+      <Route path="/entry" component={TimeEntryPage}/>
+      <Route path="/customers" component={CustomersPage}/>
+      <Route path="/projects" component={ProjectsPage}/>
+      <Route path="/projects/:id" component={ProjectPage}/>
+      <Route path="/timeentries" component={TimeEntriesPage}/>
+      <Route path="/customers/:customerId/projects" component={ProjectsPage}/>
+      <Route path="/users" component={UsersPage}/>
+      <Route path="/invoices" component={InvoicesPage}/>
+      <Route path="/invoices/:id" component={InvoicePage}/>
+    </Router>
+  </div>
 </div>

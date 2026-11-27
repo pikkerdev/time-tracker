@@ -41,19 +41,16 @@
 
 <Modal title={show === 'overdue' ? t.invoices.overdue : t.invoices.unpaid} bind:show>
   {#if show}
-    {#if selectedTotal > 0}
-      <div class="mb-3 text-sm">{t.invoices.selected}: <strong>{formatAmount(selectedTotal)}</strong></div>
-    {/if}
     <SortableTable items={customerRows} columns={[
       [t.customers.customer, c => c.customerName],
       [t.invoices.amountWithVat, c => c.total],
       ''
-    ]} let:item={c}>
-      <tr class="font-medium">
-        <td>{c.customerName}</td>
-        <td>{formatAmount(c.total)}</td>
-        <td>
-          <input type="checkbox"
+    ]} rightAlign={[t.invoices.amountWithVat]} let:item={c}>
+      <tr>
+        <td class="font-medium text-ink">{c.customerName}</td>
+        <td class="num font-medium text-ink">{formatAmount(c.total)}</td>
+        <td class="w-px">
+          <input type="checkbox" aria-label={c.customerName}
                  checked={c.projects.length > 0 && c.projects.every(p => p.checked)}
                  use:indeterminate={c.projects.some(p => p.checked) && !c.projects.every(p => p.checked)}
                  onchange={e => toggleCustomer(c.customerName, c.projects, (e.currentTarget as HTMLInputElement).checked)}>
@@ -61,14 +58,20 @@
       </tr>
       {#each c.projects as p}
         <tr>
-          <td><span class="ml-8 text-gray-500">{p.projectName}</span></td>
-          <td class="text-gray-500">{formatAmount(p.total)}</td>
-          <td>
-            <input type="checkbox" checked={p.checked}
+          <td class="pl-8! text-stone-500">{p.projectName}</td>
+          <td class="num text-stone-500">{formatAmount(p.total)}</td>
+          <td class="w-px">
+            <input type="checkbox" checked={p.checked} aria-label={p.projectName}
                    onchange={e => toggleProject(c.customerName, p.projectName, (e.currentTarget as HTMLInputElement).checked)}>
           </td>
         </tr>
       {/each}
     </SortableTable>
+    {#if selectedTotal > 0}
+      <div class="mt-4 flex items-center justify-between rounded-lg bg-stone-100 px-4 py-3 text-sm">
+        <span class="text-stone-600">{t.invoices.selected}</span>
+        <strong class="font-semibold tabular-nums text-ink">{formatAmount(selectedTotal)}</strong>
+      </div>
+    {/if}
   {/if}
 </Modal>

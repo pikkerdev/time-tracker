@@ -5,6 +5,9 @@
   import {type Invoice, type InvoiceId, InvoiceStatus, type InvoiceView, type LocalDate} from 'src/api/types'
   import api from 'src/api/api'
   import Button from 'src/components/Button.svelte'
+  import Badge from 'src/components/Badge.svelte'
+  import Stat from 'src/components/Stat.svelte'
+  import Dropdown from 'src/components/Dropdown.svelte'
   import {showToast} from 'src/stores/toasts'
   import Icon from 'src/icons/Icon.svelte'
   import Modal from 'src/components/Modal.svelte'
@@ -13,15 +16,17 @@
   import BreakdownModal from 'src/pages/invoices/BreakdownModal.svelte'
   import {paidAmount, remainingAmount, totalAmount} from 'src/pages/invoices/invoiceUtils'
   import Form from 'src/forms/Form.svelte'
-  import FormField from 'src/forms/FormField.svelte'
+  import NumberField from 'src/forms/NumberField.svelte'
 
   const todayStr = new Date().toISOString().slice(0, 10)
+  const statusLabels = {[InvoiceStatus.CREATED]: t.invoices.created, [InvoiceStatus.SENT]: t.invoices.sent, [InvoiceStatus.PAID]: t.invoices.paid}
+  const statusTones = {[InvoiceStatus.CREATED]: 'neutral', [InvoiceStatus.SENT]: 'info', [InvoiceStatus.PAID]: 'success'} as const
 
   let invoices: InvoiceView[]
   let invoiceToEdit: Invoice | false = false
   let invoiceToPay: InvoiceView | false = false
   let paymentAmount = 0
-  let showPaid: boolean = false
+  let showPaid = false
   let breakdown: 'unpaid' | 'overdue' | false = false
 
   async function load(showPaid: boolean) {
@@ -37,17 +42,17 @@
       const res = await api.delete(`invoices/${id}`)
       if (res) {
         invoices = invoices.filter(i => i.invoice.id !== id)
-        showToast(`${t.general.deleted} ${t.invoices.invoice} ${t.general.withId}: ${id}`)
+        showToast(`${t.general.deleted}: ${t.invoices.invoice} #${id}`)
       }
     }
   }
 
   async function setStatus(invoiceView: InvoiceView, status: InvoiceStatus) {
-    if (confirm(`${t.invoices.setInvoiceStatusTo} ${status.toLowerCase()}?`)) {
+    if (confirm(`${t.invoices.setInvoiceStatusTo} "${statusLabels[status]}"?`)) {
       const res = await api.post(`invoices/${invoiceView.invoice.id}/status`, `"${status}"`)
       if (res) {
         invoices = invoices.map(i => i.invoice.id === invoiceView.invoice.id ? {...i, invoice: {...i.invoice, status}} : i)
-        showToast(`${t.general.statusSetTo}: ${status}`)
+        showToast(`${t.general.statusSetTo}: ${statusLabels[status]}`)
       }
     }
   }
@@ -60,14 +65,11 @@
     return invoice.invoice.dueDate < todayStr && invoice.invoice.status !== InvoiceStatus.PAID && remainingAmount(invoice) > 0
   }
 
-  $: unpaidTotal = invoices?.filter(i => i.invoice.status !== InvoiceStatus.PAID)
-    .reduce((sum, i) => sum + remainingAmount(i), 0) ?? 0
-
-  $: overdueTotal = invoices?.filter(i => isOverdue(i))
-    .reduce((sum, i) => sum + remainingAmount(i), 0) ?? 0
-
-  $: breakdownInvoices = (invoices ?? []).filter(i =>
-    breakdown === 'overdue' ? isOverdue(i) : i.invoice.status !== InvoiceStatus.PAID && remainingAmount(i) > 0)
+  $: unpaid = invoices?.filter(i => i.invoice.status !== InvoiceStatus.PAID && remainingAmount(i) > 0) ?? []
+  $: overdue = unpaid.filter(isOverdue)
+  $: unpaidTotal = unpaid.sum(remainingAmount)
+  $: overdueTotal = overdue.sum(remainingAmount)
+  $: breakdownInvoices = breakdown === 'overdue' ? overdue : unpaid
 
   function openPayment(invoice: InvoiceView) {
     invoiceToPay = invoice
@@ -88,88 +90,110 @@
   }
 </script>
 
-<MainPageLayout class="relative spaced" title={t.invoices.title}>
-  <div slot="after-title" class="flex flex-wrap items-center gap-4">
-    <button type="button" class="text-sm hover:underline cursor-pointer" onclick={() => breakdown = 'unpaid'}>
-      {t.invoices.unpaid}: <strong>{formatAmount(unpaidTotal)}</strong>
-    </button>
-    {#if overdueTotal > 0}
-      <button type="button" class="text-sm text-red-500 hover:underline cursor-pointer" onclick={() => breakdown = 'overdue'}>
-        {t.invoices.overdue}: <strong>{formatAmount(overdueTotal)}</strong>
-      </button>
-    {/if}
-    <CheckboxField label={t.invoices.showPaid} title={t.invoices.showPaid} onchange={() => showPaid = !showPaid}/>
+<MainPageLayout title={t.invoices.title}>
+  <svelte:fragment slot="toolbar">
+    <CheckboxField label={t.invoices.showPaid} bind:checked={showPaid}/>
+  </svelte:fragment>
+
+  <div class="stats mb-6 grid-cols-1 sm:grid-cols-3">
+    <Stat label={t.invoices.openInvoices} value={unpaid.length}/>
+    <Stat label={t.invoices.unpaid} value={formatAmount(unpaidTotal)} onclick={() => breakdown = 'unpaid'}>
+      <Icon slot="label" name="chevron-right" class="size-3.5 text-stone-400"/>
+    </Stat>
+    <Stat label={t.invoices.overdue} value={formatAmount(overdueTotal)} tone={overdueTotal > 0 ? 'danger' : ''}
+          onclick={overdueTotal > 0 ? () => breakdown = 'overdue' : undefined}>
+      <svelte:fragment slot="label">{#if overdueTotal > 0}<Icon name="chevron-right" class="size-3.5 text-stone-400"/>{/if}</svelte:fragment>
+    </Stat>
   </div>
+
   <SortableTable items={invoices} columns={[
-    [t.invoices.id, i => i.invoice.id],
-    [t.invoices.project, i => `${i.customerName} - ${i.projectName}`],
-    [t.invoices.date, i => i.invoice.date],
+    ['#', i => i.invoice.id],
+    [t.invoices.project, i => `${i.projectName} ${i.customerName}`],
+    [t.invoices.issued, i => i.invoice.date],
     [t.invoices.dueDate, i => i.invoice.dueDate],
-    [t.invoices.description, i => i.invoice.description],
     [t.invoices.amountWithVat, i => totalAmount(i)],
-    [t.invoices.paidAmount, i => paidAmount(i)],
     [t.invoices.remainingAmount, i => remainingAmount(i)],
     [t.general.status, i => i.invoice.status],
     ''
-    ]} let:item={i}>
+  ]} rightAlign={[t.invoices.amountWithVat, t.invoices.remainingAmount]} let:item={i}>
+    {@const overdueInvoice = isOverdue(i)}
     <tr>
+      <td class="w-px whitespace-nowrap">
+        <a href="/invoices/{i.invoice.id}" target="_blank" class="font-medium tabular-nums text-ink hover:underline hover:underline-offset-4">{i.invoice.id}</a>
+        <div class="text-xs text-stone-400" title={t.invoices.createdBy}>{i.creatorName}</div>
+      </td>
+      <td class="max-w-72">
+        <div class="truncate font-medium text-ink" title={i.invoice.description}>{i.projectName}</div>
+        <div class="truncate text-xs text-stone-500" title={i.invoice.description}>{i.customerName}{i.invoice.description ? ` · ${i.invoice.description}` : ''}</div>
+      </td>
+      <td class="whitespace-nowrap tabular-nums">
+        <div class="text-stone-700">{formatDate(i.invoice.date)}</div>
+        <div class="text-xs text-stone-400" title={t.invoices.revenueMonth}>{formatDateMonth(i.invoice.revenueMonth)}</div>
+      </td>
+      <td class="whitespace-nowrap tabular-nums {overdueInvoice ? 'font-medium text-danger-600' : 'text-stone-700'}">{formatDate(i.invoice.dueDate)}</td>
+      <td class="num text-ink">{formatAmount(totalAmount(i))}</td>
+      <td class="num">
+        <div class={remainingAmount(i) > 0 ? 'text-ink' : 'text-stone-400'}>{formatAmount(remainingAmount(i))}</div>
+        {#if paidAmount(i) > 0 && remainingAmount(i) > 0}
+          <div class="text-xs text-stone-400" title={t.invoices.paidAmount}>{t.invoices.paid} {formatAmount(paidAmount(i))}</div>
+        {/if}
+      </td>
       <td class="whitespace-nowrap">
-        <div>{i.invoice.id}</div>
-        <div class="text-xs text-gray-400" title={t.invoices.createdBy}>{i.creatorName}</div>
+        {#if overdueInvoice}
+          <Badge tone="danger" label={t.invoices.overdue}/>
+        {:else}
+          <Badge tone={statusTones[i.invoice.status]} label={statusLabels[i.invoice.status]}/>
+        {/if}
       </td>
-      <td>
-        <div class="max-w-44 truncate" title={`${i.customerName} - ${i.projectName}`}>{i.customerName} - {i.projectName}</div>
-      </td>
-      <td class="whitespace-nowrap">
-        <div>{formatDate(i.invoice.date)}</div>
-        <div class="text-xs text-gray-400" title={t.invoices.revenueMonth}>{formatDateMonth(i.invoice.revenueMonth)}</div>
-      </td>
-      <td class="whitespace-nowrap" class:text-red-500={isOverdue(i)}>{formatDate(i.invoice.dueDate)}</td>
-      <td>
-        <div class="max-w-32 truncate" title={i.invoice.description}>{i.invoice.description}</div>
-      </td>
-      <td class="whitespace-nowrap">{formatAmount(totalAmount(i))}</td>
-      <td class="whitespace-nowrap">{formatAmount(paidAmount(i))}</td>
-      <td class="whitespace-nowrap">{formatAmount(remainingAmount(i))}</td>
-      <td class="whitespace-nowrap">{i.invoice.status}</td>
-      <td>
-        <div class="flex gap-1 justify-end">
-          {#if i.invoice.status === 'CREATED'}
-            <Button label={t.invoices.sent} onclick={() => setStatus(i, InvoiceStatus.SENT)}/>
-          {:else if i.invoice.status === 'SENT'}
-            <Button label={t.invoices.paid} onclick={() => setStatus(i, InvoiceStatus.PAID)}/>
+      <td class="w-px whitespace-nowrap">
+        <div class="flex items-center justify-end gap-1">
+          {#if i.invoice.status === InvoiceStatus.CREATED}
+            <Button size="sm" icon="send" title={t.invoices.markSent} onclick={() => setStatus(i, InvoiceStatus.SENT)}><span class="hidden 2xl:inline">{t.invoices.markSent}</span></Button>
+          {:else if i.invoice.status === InvoiceStatus.SENT}
+            <Button size="sm" icon="check" title={t.invoices.markPaid} onclick={() => setStatus(i, InvoiceStatus.PAID)}><span class="hidden 2xl:inline">{t.invoices.markPaid}</span></Button>
           {/if}
-          {#if i.invoice.status !== 'PAID'}
-            <Button icon="credit-card" title={t.invoices.payment} onclick={() => openPayment(i)}/>
-          {/if}
-          <a class="btn default icon-only" href="/invoices/{i.invoice.id}" target="_blank" title={t.invoices.preview}>
+          <a class="btn ghost sm icon-only" href="/invoices/{i.invoice.id}" target="_blank" title={t.invoices.preview} aria-label={t.invoices.preview}>
             <Icon name="eye"/>
           </a>
-          <Button title={t.general.edit} icon="pencil" onclick={() => invoiceToEdit = structuredClone(i.invoice)}/>
-          <Button icon="trash" title={t.general.delete} disabled={i.invoice.status === 'PAID'} onclick={() => del(i.invoice.id)}/>
+          <Dropdown title={t.general.more} triggerClass="btn ghost sm icon-only">
+            <Icon name="ellipsis"/>
+            <svelte:fragment slot="open">
+              <button class="menu-item" onclick={() => invoiceToEdit = structuredClone(i.invoice)}><Icon name="pencil"/>{t.general.edit}</button>
+              {#if i.invoice.status !== InvoiceStatus.PAID}
+                <button class="menu-item" onclick={() => openPayment(i)}><Icon name="credit-card"/>{t.invoices.registerPayment}</button>
+              {/if}
+              <div class="my-1 border-t border-stone-100"></div>
+              <button class="menu-item danger" disabled={i.invoice.status === InvoiceStatus.PAID} onclick={() => del(i.invoice.id)}><Icon name="trash"/>{t.general.delete}</button>
+            </svelte:fragment>
+          </Dropdown>
         </div>
       </td>
     </tr>
   </SortableTable>
 </MainPageLayout>
 
-<Modal title={t.invoices.edit} bind:show={invoiceToEdit}>
+<Modal title={t.invoices.edit} bind:show={invoiceToEdit} wide>
   {#if invoiceToEdit}
     <InvoiceForm invoice={invoiceToEdit} onSaved={onInvoiceSaved}/>
   {/if}
 </Modal>
 
-<Modal title={t.invoices.payment} bind:show={invoiceToPay}>
+<Modal title={t.invoices.registerPayment} bind:show={invoiceToPay}>
   {#if invoiceToPay}
-    <Form submit={savePayment}>
-      <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <span>{t.invoices.amountWithVat}: <strong>{formatAmount(totalAmount(invoiceToPay))}</strong></span>
-        <span>{t.invoices.paidAmount}: <strong>{formatAmount(paidAmount(invoiceToPay))}</strong></span>
-        <span>{t.invoices.remainingAmount}: <strong>{formatAmount(remainingAmount(invoiceToPay))}</strong></span>
+    <Form submit={savePayment} class="flex flex-col gap-5">
+      <dl class="divide-y divide-stone-100 rounded-lg border border-stone-200 text-sm">
+        {#each [[t.invoices.amountWithVat, totalAmount(invoiceToPay)], [t.invoices.paidAmount, paidAmount(invoiceToPay)], [t.invoices.remainingAmount, remainingAmount(invoiceToPay)]] as [label, value]}
+          <div class="flex justify-between px-4 py-2.5">
+            <dt class="text-stone-500">{label}</dt>
+            <dd class="tabular-nums font-medium text-ink">{formatAmount(+value)}</dd>
+          </div>
+        {/each}
+      </dl>
+      <NumberField bind:value={paymentAmount} label={t.invoices.receivedAmount} helpText={t.invoices.paymentHelp}
+                   unit="€" min={0} max={totalAmount(invoiceToPay)} step="0.01" autofocus/>
+      <div class="form-actions">
+        <Button class="primary" label={t.invoices.save} type="submit"/>
       </div>
-      <FormField bind:value={paymentAmount} label={t.invoices.receivedAmount} helpText={t.invoices.paymentHelp}
-                 type="number" min="0" max={totalAmount(invoiceToPay)} step="0.01"/>
-      <Button class="primary" label={t.invoices.save} type="submit"/>
     </Form>
   {/if}
 </Modal>

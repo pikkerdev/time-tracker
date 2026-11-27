@@ -1,6 +1,7 @@
 <script lang="ts">
   import {t} from 'i18n'
   import Spinner from 'src/components/Spinner.svelte'
+  import Icon from 'src/icons/Icon.svelte'
   import {debounce} from 'src/shared/debounce'
 
   type Column = keyof T | '' | false | undefined
@@ -49,106 +50,123 @@
 
 <svelte:window on:scroll={debounce(onScroll, 300)}/>
 
-<div class="-mx-2 overflow-x-auto md:mx-0 md:overflow-visible {$$props.class ?? ''}">
-  <div class="min-w-full pb-3">
-    <table {id}>
-      <thead>
-      <tr>
-        {#each columnLabels as column, i}
-          {#if column || column === ''}
-            <th onclick={() => items = items && !!column ? sortBy(items, fields[i]) : items}
-                scope="col"
-                class="text-muted {asc === 1 ? 'asc' : 'desc'} {rightAlignIndices.has(i) ? 'text-right' : ''}"
-                class:sortable={!!column}
-                class:sorted={sortedBy === fields[i]}>
-              {#if column}
-                <span class="pr-1">{column}</span>
-              {/if}
-            </th>
-          {/if}
-        {/each}
-      </tr>
-      {#if items}
-        <slot name="thead"/>
-      {/if}
-      </thead>
-      <tbody class="divide-y divide-gray-200">
-      {#if items}
-        {#if !items.length}
-          <tr>
-            <td colspan={columns.length} class="text-center">{t.general.noItems}</td>
-          </tr>
-        {:else}
-          {#each items.slice(0, renderMax) as item, i (item as any['id'] ?? i)}
-            <slot {item} {i}>
-              <tr>
-                {#each fields as f, fi}
-                  <td class:text-right={rightAlignIndices.has(fi)}>{get(item, f)}</td>
-                {/each}
-              </tr>
-            </slot>
-          {/each}
-          {#if renderMax < items.length}
-            <tr>
-              <td colspan={columns.length} class="text-center" style="height: {window.innerHeight}px">
-                <Spinner class="py-24 h-11"/>
-              </td>
-            </tr>
-          {/if}
+<div class="data-table overflow-x-auto rounded-lg border border-stone-200 bg-white {$$props.class ?? ''}">
+  <table {id}>
+    <thead>
+    <tr>
+      {#each columnLabels as column, i}
+        {#if column || column === ''}
+          <th onclick={() => items = items && !!column ? sortBy(items, fields[i]) : items}
+              scope="col"
+              class:text-right={rightAlignIndices.has(i)}
+              class:sortable={!!column}
+              class:sorted={sortedBy === fields[i]}>
+            {#if column}
+              <span class="inline-flex items-center gap-1">
+                {column}
+                <Icon name={sortedBy === fields[i] && asc === -1 ? 'chevron-up' : 'chevron-down'} class="sort-icon size-3"/>
+              </span>
+            {/if}
+          </th>
         {/if}
-      {:else}
+      {/each}
+    </tr>
+    {#if items}
+      <slot name="thead"/>
+    {/if}
+    </thead>
+    <tbody>
+    {#if items}
+      {#if !items.length}
         <tr>
-          <td colspan={columns.length} class="text-center"><Spinner/></td>
+          <td colspan={columns.length} class="empty">{t.general.noItems}</td>
         </tr>
+      {:else}
+        {#each items.slice(0, renderMax) as item, i (item as any['id'] ?? i)}
+          <slot {item} {i}>
+            <tr>
+              {#each fields as f, fi}
+                <td class:text-right={rightAlignIndices.has(fi)}>{get(item, f)}</td>
+              {/each}
+            </tr>
+          </slot>
+        {/each}
+        {#if renderMax < items.length}
+          <tr>
+            <td colspan={columns.length} style="height: {window.innerHeight}px">
+              <Spinner class="py-24"/>
+            </td>
+          </tr>
+        {/if}
       {/if}
-      </tbody>
-      {#if items}
-        <slot name="tfoot"/>
-      {/if}
-    </table>
-  </div>
+    {:else}
+      <tr>
+        <td colspan={columns.length}><Spinner/></td>
+      </tr>
+    {/if}
+    </tbody>
+    {#if items}
+      <slot name="tfoot"/>
+    {/if}
+  </table>
 </div>
 
 <style lang="postcss">
   @reference '../global.css';
 
   table {
-    @apply relative bg-white min-w-full divide-y divide-gray-200 md:rounded-lg md:shadow border-separate border-spacing-0;
+    @apply w-full border-separate border-spacing-0 text-sm;
   }
 
   table :global(th), table :global(td) {
-    @apply px-4 py-3 border-b border-gray-200;
+    @apply px-4 py-2.5 align-middle border-b border-stone-100;
   }
 
-  table thead th {
-    @apply text-xs font-medium uppercase tracking-wider sticky top-0 bg-white border-b-2 border-gray-200 border-solid z-1;
+  table :global(tbody tr:last-child td) {
+    @apply border-b-0;
   }
 
-  table :global(th:last-child), :global(td:last-child:not(:first-child)) {
+  table :global(tbody tr:hover td) {
+    @apply bg-stone-50/70;
+  }
+
+  thead th {
+    @apply h-10 py-0 whitespace-nowrap bg-stone-50 text-xs font-medium text-stone-500 border-b-stone-200 select-none;
+  }
+
+  thead th:first-child {
+    @apply rounded-tl-lg;
+  }
+
+  thead th:last-child {
+    @apply rounded-tr-lg;
+  }
+
+  table :global(th:last-child), table :global(td:last-child:not(:first-child)) {
     text-align: right;
   }
 
   th.sortable {
-    cursor: pointer;
+    @apply cursor-pointer hover:text-stone-800;
   }
 
-  th.sorted::after {
-    @apply border-gray-500;
-    position: absolute;
-    content: '';
-    transform: translateY(-50%);
-    top: 1.7em;
-    width: 0;
-    height: 0;
-    border-left: 5px solid transparent;
-    border-right: 5px solid transparent;
+  th :global(.sort-icon) {
+    @apply opacity-0 transition-opacity;
   }
 
-  th.sorted.asc::after {
-    border-bottom: 5px solid;
+  th.sortable:hover :global(.sort-icon) {
+    @apply opacity-50;
   }
 
-  th.sorted.desc::after {
-    border-top: 5px solid;
+  th.sorted {
+    @apply text-stone-800;
+  }
+
+  th.sorted :global(.sort-icon) {
+    @apply opacity-100;
+  }
+
+  .empty {
+    @apply py-12 text-center text-stone-400;
   }
 </style>

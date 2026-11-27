@@ -6,6 +6,10 @@
     "intro": "Ajaarvestus on lihtne ja puhas alternatiiv teistele ajaarvestuse tööriistadele",
     "slogan": "Mõnikord on vähem rohkem"
   },
+  "nav": {
+    "logTime": "Sisesta aeg",
+    "menu": "Menüü"
+  },
   "general": {
     "close": "Sulge",
     "confirm": "Kinnita",
@@ -26,7 +30,11 @@
     "showDeleted": "Näita kustutatuid",
     "setActive": "Aktiveeri",
     "statusSetTo": "Staatus muudetud",
-    "last12Months": "Viimased 12 kuud"
+    "last12Months": "Viimased 12 kuud",
+    "back": "Tagasi",
+    "print": "Prindi",
+    "more": "Rohkem tegevusi",
+    "cancel": "Tühista"
   },
   "errors": {
     "technical": "Tehniline viga, palun proovi uuesti",
@@ -46,7 +54,10 @@
     "codeSent": "Kood saadeti emailile {email}, vaata emaili ning sisesta sealne kood siia alla",
     "code": "Sisselogimise kood",
     "logout": "Logi välja",
-    "noUser": "Kasutajat ei leitud"
+    "noUser": "Kasutajat ei leitud",
+    "title": "Logi sisse",
+    "or": "või",
+    "continueWithGoogle": "Jätka Google kontoga"
   },
   "customers": {
     "title": "Kliendid",
@@ -61,7 +72,8 @@
     "email": "E-post",
     "invoiceEmail": "Arve e-post",
     "phone": "Telefoninumber",
-    "details": "Näita detaile"
+    "details": "Näita detaile",
+    "contact": "Kontakt"
   },
   "projects": {
     "title": "Projektid",
@@ -94,7 +106,10 @@
     "unbilledRevenue": "Arveldamata käive",
     "color": "Värv",
     "monthlyHours": "Tunnid kuude kaupa",
-    "monthlyHoursAndRevenue": "Tunnid, töö väärtus ja käive kuude kaupa"
+    "monthlyHoursAndRevenue": "Tunnid, töö väärtus ja käive kuude kaupa",
+    "noProjects": "Projekte veel pole",
+    "details": "Detailid",
+    "rate": "Hind"
   },
   "users": {
     "title": "Kasutajad",
@@ -138,7 +153,14 @@
     "stopSelecting": "Lõpeta valimine",
     "noEntries": "Sissekanded puuduvad",
     "totalHours": "Tundide koguarv",
-    "allUsers": "Kõik kasutajad"
+    "allUsers": "Kõik kasutajad",
+    "newEntry": "Uus sissekanne",
+    "editEntry": "Muuda sissekannet",
+    "today": "Täna",
+    "entries": "{count|one:# sissekanne|other:# sissekannet}",
+    "noEntriesForDay": "Sellele päevale pole aega sisestatud",
+    "changeRate": "Muuda tunnihinda",
+    "invoiced": "Arveldatud"
   },
   "invoices": {
     "title": "Arved",
@@ -195,7 +217,12 @@
     "selected": "Valitud",
     "fixedPrice": "Püsihinnaga / ühekordse summaga arve",
     "fixedPriceHelp": "Valitud tunnid märgitakse arveldatud, kuid arvele lisatakse ainult allpool olevad lisaread",
-    "fixedPriceAmountRequired": "Püsihinnaga arvel peab olema rida summaga, mis on suurem kui 0"
+    "fixedPriceAmountRequired": "Püsihinnaga arvel peab olema rida summaga, mis on suurem kui 0",
+    "markSent": "Märgi saadetuks",
+    "markPaid": "Märgi makstuks",
+    "registerPayment": "Registreeri makse",
+    "issued": "Väljastatud",
+    "openInvoices": "Avatud arved"
   },
   "company": {
     "name": "Pikker Technology OÜ",
