@@ -9,6 +9,7 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  VERSION: ${{ github.sha }}
 
 jobs:
   test:
@@ -65,9 +66,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=sha
+            type=raw,value=${{ env.VERSION }}
             type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
 
       - name: Build and push Docker image
@@ -77,6 +76,8 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ env.VERSION }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -85,15 +86,10 @@ jobs:
     needs: build-and-push
     if: github.event_name == 'push'
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Deploy to server
         run: |
           echo "$DEPLOY_SSH_KEY" > /tmp/deploy_key && chmod 600 /tmp/deploy_key
-          OPTS="-i /tmp/deploy_key -o StrictHostKeyChecking=no"
-          scp $OPTS deploy.sh compose*.yml .env "$DEPLOY_SSH_HOST":timetracker
-          ssh $OPTS "$DEPLOY_SSH_HOST" "cd timetracker && ./deploy.sh"
+          ssh -i /tmp/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_SSH_HOST" "timetracker $VERSION"
         env:
           DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

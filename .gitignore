@@ -1,7 +1,5 @@
 .gradle/
 build/
-logs/
 node_modules/
 .DS_Store
-/logs
 /.env.prod

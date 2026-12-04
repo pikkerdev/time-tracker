@@ -1,6 +1,5 @@
 services:
   app:
-    image: ghcr.io/pikkerdev/time-tracker
     environment:
       - ENV=prod
       - NUM_WORKERS
@@ -22,11 +21,7 @@ services:
       - default
     labels:
       - caddy=time.pikker.dev
-      - caddy.reverse_proxy={{upstreams 8080}}
-      - caddy.reverse_proxy.lb_retries=10
-      - caddy.reverse_proxy.lb_try_interval=500ms
-      - caddy.log.output=file /data/time-access.log
-      - caddy.log.format=console
+      - caddy.import=proxy_defaults {{upstreams lowestExposedPort}}
 
 networks:
   proxy:

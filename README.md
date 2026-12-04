@@ -18,3 +18,8 @@ Prerequisites (install these first):
 * JDK 25+
 * Node 24+
 * Docker
+
+## Deployment
+
+Deployed with [Kloud](https://github.com/angryziber/kloud): GitHub Actions build the image, push it to ghcr.io and run Kloud's `deploy-app.sh` on the server via ssh.
+Prod-specific config is in [compose.deploy.yml](compose.deploy.yml) and `.env.prod` in the `timetracker` directory on the server.

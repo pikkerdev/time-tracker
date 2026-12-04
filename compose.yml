@@ -1,6 +1,7 @@
 services:
   app:
     build: .
+    image: ghcr.io/pikker-development/time-tracker:${VERSION:-latest}
     restart: unless-stopped
     env_file: ".env"
     depends_on:
