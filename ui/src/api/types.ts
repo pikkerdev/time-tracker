@@ -32,26 +32,6 @@ export interface InvoiceWithIds {creatorId: Id<User>; customerId: Id<Customer>; 
 export type CountryCode = string
 // class locations.CountryConfig
 export interface CountryConfig {phoneAreaCode: string}
-// class merit.MeritInvoice$Customer
-export interface MeritInvoiceCustomer {countryCode: CountryCode; email?: Email; name: string; notTDCustomer: boolean; phoneNo?: Phone; regNo?: string}
-// class merit.MeritInvoice$InvoiceRequest
-export interface MeritInvoiceInvoiceRequest {addAttachment: boolean; id: string}
-// class merit.MeritInvoice$InvoiceResponse
-export interface MeritInvoiceInvoiceResponse {header: MeritInvoiceInvoiceResponseHeader; payments: Array<MeritInvoicePayment>}
-// class merit.MeritInvoice$InvoiceResponseHeader
-export interface MeritInvoiceInvoiceResponseHeader {paid: boolean}
-// class merit.MeritInvoice$Item
-export interface MeritInvoiceItem {code: string; description: string; type: number}
-// class merit.MeritInvoice$Payment
-export interface MeritInvoicePayment {amount: number; paymDate: LocalDate}
-// class merit.MeritInvoice$Response
-export interface MeritInvoiceResponse {customerId: string; invoiceId: string; invoiceNo: string; refNo: number}
-// class merit.MeritInvoice$Row
-export interface MeritInvoiceRow {amount: number; item: MeritInvoiceItem; price: number; quantity: number; taxId: string}
-// class merit.MeritInvoice$TaxAmount
-export interface MeritInvoiceTaxAmount {amount?: number; taxId: string}
-// class merit.MeritInvoice
-export interface MeritInvoice {currencyCode: string; customer: MeritInvoiceCustomer; docDate: LocalDate; dueDate: LocalDate; fComment: string; invoiceNo: string; invoiceRow: Array<MeritInvoiceRow>; taxAmount: Array<MeritInvoiceTaxAmount>; totalAmount: number; transactionDate: LocalDate}
 // class projects.MonthlyStats
 export interface MonthlyStats {billedHours: number; billedRevenue: number; unbilledHours: number; unbilledRevenue: number; workValue: number}
 // class projects.Project
