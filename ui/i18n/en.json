@@ -196,6 +196,7 @@
     "billTo": "Bill To",
     "vat": "VAT",
     "vatFree": "No VAT",
+    "lateFee": "Late fee",
     "bankAccount": "Bank Account",
     "bank": "Bank",
     "iban": "IBAN",

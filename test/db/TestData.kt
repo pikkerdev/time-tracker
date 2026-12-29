@@ -6,6 +6,7 @@ import db.Status.DELETED
 import debi.DebiConnection
 import debi.DebiInvoice
 import invoices.*
+import invoices.InvoiceRow.Type.LATE_FEE
 import klite.Email
 import klite.d
 import projects.*
@@ -45,7 +46,7 @@ object TestData {
   val projectMemberUser = ProjectMemberUser(projectMember, user)
   val invoiceRow = InvoiceRow(description = "Invoice row", hours = 3.d, rate = 5.d, amount = 15.d )
   val fixedPriceRow = InvoiceRow(description = "Fixed price", amount = 1000.d)
-  val lateFeeRow = InvoiceRow(description = "Late fee", amount = 10.d, vatFree = true)
+  val lateFeeRow = InvoiceRow(description = "Late fee", amount = 10.d, type = LATE_FEE)
   val invoice = Invoice(InvoiceId(2026060101), project.id, LocalDate.of(2026, 6, 1),"Invoice 1", description = "development", dueDate = LocalDate.of(2026, 6, 14), revenueMonth = LocalDate.of(2026, 5, 1), rows = listOf(invoiceRow))
   val fixedPriceInvoice = invoice.copy(rows = listOf(fixedPriceRow), fixedPrice = true)
   val debiConnection = DebiConnection("https://debi.ee", "encrypted", "3g", "Pikker")

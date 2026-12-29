@@ -25,7 +25,9 @@ data class DebiCustomer(
   val email: String? = null
 )
 
-data class DebiInvoiceLine(val description: String, val quantity: Decimal, val unitPrice: Decimal, val vatFree: Boolean = false)
+data class DebiInvoiceLine(val description: String, val quantity: Decimal, val unitPrice: Decimal, val type: Type = Type.SERVICE) {
+  enum class Type { SERVICE, LATE_FEE }
+}
 
 data class DebiInvoiceRequest(
   val externalId: String,

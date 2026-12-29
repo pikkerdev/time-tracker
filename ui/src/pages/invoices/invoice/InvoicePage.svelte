@@ -1,7 +1,7 @@
 <script lang="ts">
   import {changeLangInUrl, formatAmount, formatDate, lang, langsOptions, t} from 'i18n'
   import Button from 'src/components/Button.svelte'
-  import type {InvoiceDetails, InvoiceId} from 'src/api/types'
+  import {type InvoiceDetails, type InvoiceId, InvoiceRowType} from 'src/api/types'
   import {onMount} from 'svelte'
   import api from 'src/api/api'
   import SegmentedControl from 'src/components/SegmentedControl.svelte'
@@ -93,7 +93,7 @@
       <tbody>
       {#each details?.invoice.rows ?? [] as row}
         <tr>
-          <td class="td">{row.description.toTitleCase()} {['DEVELOPER', 'INTERN', 'ARCHITECT'].includes(row.description) ? ` ${t.invoices.workingHour}` : ''}{row.vatFree ? ` (${t.invoices.vatFree})` : ''}</td>
+          <td class="td">{row.description.toTitleCase()} {['DEVELOPER', 'INTERN', 'ARCHITECT'].includes(row.description) ? ` ${t.invoices.workingHour}` : ''}{row.type === InvoiceRowType.LATE_FEE ? ` (${t.invoices.vatFree})` : ''}</td>
           <td class="td td-num">{row.hours}</td>
           {#if row.rate != null}
             <td class="td td-num">{formatAmount(row.rate)}</td>

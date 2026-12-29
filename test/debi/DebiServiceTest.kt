@@ -77,7 +77,7 @@ class DebiServiceTest: BaseMocks() {
     expect(service.send(connection, invoice, estonian, project)).toEqual(invoice.copy(debiId = debiInvoice.id, debiNumber = debiInvoice.number))
 
     verify { debiClient.save(url, "pbk_1", DebiInvoiceRequest("tt-1", DebiCustomer("Customer OÜ", "12345678", "EE123", "EE"), invoice.date, invoice.dueDate, EUR,
-      "development", project.name, listOf(DebiInvoiceLine("Arendaja, töötund", 3.d, 5.d), DebiInvoiceLine("License", 1.d, 20.d), DebiInvoiceLine("Late fee", 1.d, 10.d, vatFree = true)))) }
+      "development", project.name, listOf(DebiInvoiceLine("Arendaja, töötund", 3.d, 5.d), DebiInvoiceLine("License", 1.d, 20.d), DebiInvoiceLine("Late fee", 1.d, 10.d, DebiInvoiceLine.Type.LATE_FEE)))) }
   }
 
   @Test fun `does not send an invoice without amount`() {

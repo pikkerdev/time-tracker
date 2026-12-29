@@ -4,6 +4,7 @@ import app.vatRate
 import customers.Customer
 import db.Id
 import invoices.Invoice.Status.CREATED
+import invoices.InvoiceRow.Type.LATE_FEE
 import klite.Converter
 import klite.Decimal
 import klite.d
@@ -34,7 +35,7 @@ data class Invoice(
   override var updatedAt: Instant? = null,
 ): BaseEntity<InvoiceId>, UpdatableEntity {
   @JsonIgnore val netAmount get() = rows.netAmount
-  @JsonIgnore val taxableAmount get() = rows.filter { !it.vatFree }.netAmount
+  @JsonIgnore val taxableAmount get() = rows.filter { it.type != LATE_FEE }.netAmount
 
   enum class Status {
     CREATED, SENT, PAID
@@ -46,10 +47,9 @@ data class InvoiceRow(
   val amount: Decimal,
   val hours: Decimal? = null,
   val rate: Decimal? = null,
-  val type: Type = Type.CUSTOM,
-  val vatFree: Boolean = false
+  val type: Type = Type.CUSTOM
 ) {
-  enum class Type { CUSTOM, TIMEENTRY, CORRECTION }
+  enum class Type { CUSTOM, TIMEENTRY, CORRECTION, LATE_FEE }
 
   init {
     if (hours != null && rate != null) {

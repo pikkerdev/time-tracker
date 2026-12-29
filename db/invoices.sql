@@ -83,3 +83,9 @@ alter table invoices add column fixedPrice boolean not null default false;
 alter table invoices add column debiKey text unique,
   add column debiId text,
   add column debiNumber text;
+
+--changeset invoices.rows:late-fee-type
+update invoices set rows = (
+  select jsonb_agg(case when r->>'vatFree' = 'true' then r || '{"type": "LATE_FEE"}' else r end - 'vatFree' order by n)
+  from jsonb_array_elements(rows) with ordinality e(r, n)
+) where rows @> '[{"vatFree": true}]';

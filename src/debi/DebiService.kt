@@ -6,6 +6,7 @@ import invoices.Invoice.Status.*
 import invoices.InvoiceRepository
 import invoices.InvoiceRow
 import invoices.InvoiceRow.Type.CORRECTION
+import invoices.InvoiceRow.Type.LATE_FEE
 import invoices.InvoiceRow.Type.TIMEENTRY
 import klite.Config
 import klite.Decimal
@@ -58,7 +59,7 @@ class DebiService(
       invoice.debiKey!!,
       DebiCustomer(customer.legalName ?: customer.name, customer.businessRegistryCode, customer.vatId, countryCode, customer.legalAddress, customer.invoiceEmail?.value),
       invoice.date, invoice.dueDate, project.currency, invoice.description.ifBlank { null }, project.name,
-      rows.map { DebiInvoiceLine(it.description(lang), it.hours ?: 1.d, it.rate ?: it.amount, it.vatFree) }
+      rows.map { DebiInvoiceLine(it.description(lang), it.hours ?: 1.d, it.rate ?: it.amount, if (it.type == LATE_FEE) DebiInvoiceLine.Type.LATE_FEE else DebiInvoiceLine.Type.SERVICE) }
     )))
   }
 

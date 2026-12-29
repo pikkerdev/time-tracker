@@ -8,7 +8,7 @@
   export let label: string|undefined = undefined
 
   function addRow() {
-    rows = [...rows, {description: '', hours: undefined, rate: undefined, amount: 0, type: InvoiceRowType.CUSTOM, vatFree: false}]
+    rows = [...rows, {description: '', hours: undefined, rate: undefined, amount: 0, type: InvoiceRowType.CUSTOM}]
   }
 
   function removeRow(index: number) {
@@ -33,7 +33,7 @@
         <span class="text-right">{t.invoices.hours}</span>
         <span class="text-right">{t.invoices.rate}</span>
         <span class="text-right">{t.invoices.amount}</span>
-        <span class="text-center">{t.invoices.vatFree}</span>
+        <span class="text-center">{t.invoices.lateFee}</span>
         <span></span>
       </div>
       <div class="divide-y divide-stone-100">
@@ -46,8 +46,8 @@
               <FormField title={t.invoices.rate} placeholder={t.invoices.rate} class="[&_input]:text-right" type="number" step="0.01" bind:value={row.rate} oninput={() => updateAmount(i)} required={!!row.hours} disabled={locked}/>
               <FormField title={t.invoices.amount} placeholder={t.invoices.amount} class="[&_input]:text-right" type="number" step="0.01" bind:value={row.amount} disabled={locked || !!row.rate || !!row.hours}/>
               <label class="flex items-center gap-2 text-sm sm:justify-center">
-                <input type="checkbox" title={t.invoices.vatFree} bind:checked={row.vatFree} disabled={locked}>
-                <span class="sm:hidden">{t.invoices.vatFree}</span>
+                <input type="checkbox" title={t.invoices.lateFee} checked={row.type === InvoiceRowType.LATE_FEE} onchange={e => row.type = e.currentTarget.checked ? InvoiceRowType.LATE_FEE : InvoiceRowType.CUSTOM} disabled={locked || row.type === InvoiceRowType.CORRECTION}>
+                <span class="sm:hidden">{t.invoices.lateFee}</span>
               </label>
             </div>
             {#if !locked}

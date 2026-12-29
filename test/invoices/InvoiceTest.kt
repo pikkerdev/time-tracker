@@ -17,7 +17,7 @@ class InvoiceTest {
     expect(invoice.totalAmount(0.d)).toEqual(15.d)
   }
 
-  @Test fun `vat is not added to vat free rows`() {
+  @Test fun `vat is not added to late fees`() {
     val withLateFee = invoice.copy(rows = listOf(invoiceRow, lateFeeRow))
     expect(withLateFee.netAmount).toEqual(25.d)
     expect(withLateFee.taxableAmount).toEqual(15.d)

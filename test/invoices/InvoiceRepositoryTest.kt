@@ -11,6 +11,7 @@ import db.TestData.customer
 import db.TestData.fixedPriceInvoice
 import db.TestData.invoice
 import db.TestData.invoiceRow
+import db.TestData.lateFeeRow
 import db.TestData.project
 import db.TestData.project3
 import db.TestData.sentToDebi
@@ -50,6 +51,13 @@ class InvoiceRepositoryTest: DBTest() {
     repository.save(fixedPriceInvoice)
 
     expect(repository.get(fixedPriceInvoice.id)).toEqual(fixedPriceInvoice)
+  }
+
+  @Test fun `save and load late fee`() {
+    val withLateFee = invoice.copy(rows = listOf(invoiceRow, lateFeeRow))
+    repository.save(withLateFee)
+
+    expect(repository.get(invoice.id)).toEqual(withLateFee)
   }
 
   @Test fun `next id`() {

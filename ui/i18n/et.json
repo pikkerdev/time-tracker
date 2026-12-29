@@ -196,6 +196,7 @@
     "billTo": "Saaja",
     "vat": "KM",
     "vatFree": "KM-ta",
+    "lateFee": "Viivis",
     "bankAccount": "Pangakonto",
     "bank": "Pank",
     "iban": "IBAN",

@@ -22,8 +22,10 @@ export interface DebiCustomer {name: string; regCode?: string; vatNumber?: strin
 export enum DebiInvoiceStatus {DRAFT = 'DRAFT', CONFIRMED = 'CONFIRMED', SENT = 'SENT', PARTLY_PAID = 'PARTLY_PAID', PAID = 'PAID', CREDITED = 'CREDITED'}
 // class debi.DebiInvoice
 export interface DebiInvoice {id: string; externalId?: string; number: string; status: DebiInvoiceStatus; issueDate: LocalDate; dueDate?: LocalDate; netAmount: number; grossAmount: number; openAmount: number}
+// class debi.DebiInvoiceLine$Type
+export enum DebiInvoiceLineType {SERVICE = 'SERVICE', LATE_FEE = 'LATE_FEE'}
 // class debi.DebiInvoiceLine
-export interface DebiInvoiceLine {description: string; quantity: number; unitPrice: number; vatFree: boolean}
+export interface DebiInvoiceLine {description: string; quantity: number; unitPrice: number; type: DebiInvoiceLineType}
 // class debi.DebiInvoiceQuery
 export interface DebiInvoiceQuery {externalIds: Array<string>; numbers: Array<string>}
 // class debi.DebiInvoiceRequest
@@ -39,9 +41,9 @@ export enum ProjectMemberRole {DEVELOPER = 'DEVELOPER', ARCHITECT = 'ARCHITECT',
 // class projects.Project
 export interface Project {customerId: Id<Customer>; name: string; description?: string; hourlyRates: Partial<Record<ProjectMemberRole, number>>; currency: string; budget: number; spent: number; storyTrackerId?: number; activities: Array<string>; updatedAt?: Instant; status: Status; color: string; customerName?: string; id: Id<Project>}
 // class invoices.InvoiceRow$Type
-export enum InvoiceRowType {CUSTOM = 'CUSTOM', TIMEENTRY = 'TIMEENTRY', CORRECTION = 'CORRECTION'}
+export enum InvoiceRowType {CUSTOM = 'CUSTOM', TIMEENTRY = 'TIMEENTRY', CORRECTION = 'CORRECTION', LATE_FEE = 'LATE_FEE'}
 // class invoices.InvoiceRow
-export interface InvoiceRow {description: string; amount: number; hours?: number; rate?: number; type: InvoiceRowType; vatFree: boolean}
+export interface InvoiceRow {description: string; amount: number; hours?: number; rate?: number; type: InvoiceRowType}
 // class invoices.Invoice
 export interface Invoice {id: InvoiceId; projectId: Id<Project>; date: LocalDate; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean; status: InvoiceStatus; paidAmount: number; debiKey?: string; debiId?: string; debiNumber?: string; updatedAt?: Instant}
 // class users.AuthRole
