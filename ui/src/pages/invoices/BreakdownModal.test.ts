@@ -16,7 +16,7 @@ function invoiceView(customerName: string, projectName: string, amounts: number[
       id: 1,
       projectId: '1',
       revenueMonth: '2026-01-01',
-      rows: amounts.map(amount => ({amount, description: '', type: InvoiceRowType.CUSTOM})),
+      rows: amounts.map(amount => ({amount, description: '', type: InvoiceRowType.CUSTOM, vatFree: false})),
       status: InvoiceStatus.SENT,
       title: '',
       paidAmount: 0

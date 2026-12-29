@@ -195,6 +195,7 @@
     "from": "Saatja",
     "billTo": "Saaja",
     "vat": "KM",
+    "vatFree": "KM-ta",
     "bankAccount": "Pangakonto",
     "bank": "Pank",
     "iban": "IBAN",

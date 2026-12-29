@@ -25,7 +25,7 @@ data class DebiCustomer(
   val email: String? = null
 )
 
-data class DebiInvoiceLine(val description: String, val quantity: Decimal, val unitPrice: Decimal)
+data class DebiInvoiceLine(val description: String, val quantity: Decimal, val unitPrice: Decimal, val vatFree: Boolean = false)
 
 data class DebiInvoiceRequest(
   val externalId: String,

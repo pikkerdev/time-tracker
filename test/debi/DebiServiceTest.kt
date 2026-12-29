@@ -8,6 +8,7 @@ import db.TestData.debiConnection
 import db.TestData.debiInvoice
 import db.TestData.invoice
 import db.TestData.invoiceRow
+import db.TestData.lateFeeRow
 import db.TestData.project
 import db.TestData.sentToDebi
 import debi.DebiInvoice.Status.*
@@ -69,14 +70,14 @@ class DebiServiceTest: BaseMocks() {
 
   @Test fun `sends rows with an amount`() {
     val estonian = customer.copy(legalName = "Customer OÜ", businessRegistryCode = "12345678", vatId = "EE123")
-    val rows = listOf(InvoiceRow("DEVELOPER", 15.d, 3.d, 5.d, TIMEENTRY), InvoiceRow("License", 20.d), InvoiceRow("INTERN", 0.d, 2.d, 0.d, TIMEENTRY))
+    val rows = listOf(InvoiceRow("DEVELOPER", 15.d, 3.d, 5.d, TIMEENTRY), InvoiceRow("License", 20.d), InvoiceRow("INTERN", 0.d, 2.d, 0.d, TIMEENTRY), lateFeeRow)
     val invoice = invoice.copy(rows = rows, debiKey = "tt-1")
-    every { debiClient.save(url, "pbk_1", any()) } returns debiInvoice.copy(netAmount = 35.d)
+    every { debiClient.save(url, "pbk_1", any()) } returns debiInvoice.copy(netAmount = 45.d)
 
     expect(service.send(connection, invoice, estonian, project)).toEqual(invoice.copy(debiId = debiInvoice.id, debiNumber = debiInvoice.number))
 
     verify { debiClient.save(url, "pbk_1", DebiInvoiceRequest("tt-1", DebiCustomer("Customer OÜ", "12345678", "EE123", "EE"), invoice.date, invoice.dueDate, EUR,
-      "development", project.name, listOf(DebiInvoiceLine("Arendaja, töötund", 3.d, 5.d), DebiInvoiceLine("License", 1.d, 20.d)))) }
+      "development", project.name, listOf(DebiInvoiceLine("Arendaja, töötund", 3.d, 5.d), DebiInvoiceLine("License", 1.d, 20.d), DebiInvoiceLine("Late fee", 1.d, 10.d, vatFree = true)))) }
   }
 
   @Test fun `does not send an invoice without amount`() {

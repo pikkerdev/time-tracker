@@ -195,6 +195,7 @@
     "from": "From",
     "billTo": "Bill To",
     "vat": "VAT",
+    "vatFree": "No VAT",
     "bankAccount": "Bank Account",
     "bank": "Bank",
     "iban": "IBAN",

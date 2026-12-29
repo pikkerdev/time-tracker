@@ -33,7 +33,8 @@ data class Invoice(
   val debiNumber: String? = null,
   override var updatedAt: Instant? = null,
 ): BaseEntity<InvoiceId>, UpdatableEntity {
-  @JsonIgnore val netAmount get() = rows.fold(0.d) { sum, row -> sum + row.amount }
+  @JsonIgnore val netAmount get() = rows.netAmount
+  @JsonIgnore val taxableAmount get() = rows.filter { !it.vatFree }.netAmount
 
   enum class Status {
     CREATED, SENT, PAID
@@ -45,7 +46,8 @@ data class InvoiceRow(
   val amount: Decimal,
   val hours: Decimal? = null,
   val rate: Decimal? = null,
-  val type: Type = Type.CUSTOM
+  val type: Type = Type.CUSTOM,
+  val vatFree: Boolean = false
 ) {
   enum class Type { CUSTOM, TIMEENTRY, CORRECTION }
 
@@ -58,8 +60,10 @@ data class InvoiceRow(
   }
 }
 
+private val List<InvoiceRow>.netAmount get() = fold(0.d) { sum, row -> sum + row.amount }
+
 fun Invoice.totalAmount(vat: Decimal = vatRate): Decimal =
-  netAmount * (1.d + vat)
+  netAmount + taxableAmount * vat
 
 data class InvoiceView(
   val invoice: Invoice,

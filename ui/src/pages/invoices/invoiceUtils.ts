@@ -4,20 +4,27 @@ import {InvoiceStatus, type InvoiceView} from 'src/api/types'
 export const statusLabels = {[InvoiceStatus.CREATED]: t.invoices.created, [InvoiceStatus.SENT]: t.invoices.sent, [InvoiceStatus.PAID]: t.invoices.paid}
 export const statusTones = {[InvoiceStatus.CREATED]: 'neutral', [InvoiceStatus.SENT]: 'info', [InvoiceStatus.PAID]: 'success'} as const
 
-export function amount(invoiceView: InvoiceView): number {
+type InvoiceWithVat = Pick<InvoiceView, 'invoice' | 'vat'>
+
+export function amount(invoiceView: InvoiceWithVat): number {
   return invoiceView.invoice.rows?.reduce((sum, row) => sum + row.amount, 0) ?? 0
 }
 
-export function totalAmount(invoiceView: InvoiceView): number {
-  return amount(invoiceView) * (1 + (invoiceView.vat ?? 0))
+export function vatAmount(invoiceView: InvoiceWithVat): number {
+  const taxable = invoiceView.invoice.rows?.reduce((sum, row) => sum + (row.vatFree ? 0 : row.amount), 0) ?? 0
+  return taxable * (invoiceView.vat ?? 0)
 }
 
-export function paidAmount(invoiceView: InvoiceView): number {
+export function totalAmount(invoiceView: InvoiceWithVat): number {
+  return amount(invoiceView) + vatAmount(invoiceView)
+}
+
+export function paidAmount(invoiceView: InvoiceWithVat): number {
   const paid = invoiceView.invoice.paidAmount ?? 0
   return invoiceView.invoice.status === InvoiceStatus.PAID ? Math.max(paid, totalAmount(invoiceView)) : paid
 }
 
-export function remainingAmount(invoiceView: InvoiceView): number {
+export function remainingAmount(invoiceView: InvoiceWithVat): number {
   return Math.max(0, totalAmount(invoiceView) - paidAmount(invoiceView))
 }
 

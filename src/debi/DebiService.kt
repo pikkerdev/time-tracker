@@ -58,7 +58,7 @@ class DebiService(
       invoice.debiKey!!,
       DebiCustomer(customer.legalName ?: customer.name, customer.businessRegistryCode, customer.vatId, countryCode, customer.legalAddress, customer.invoiceEmail?.value),
       invoice.date, invoice.dueDate, project.currency, invoice.description.ifBlank { null }, project.name,
-      rows.map { DebiInvoiceLine(it.description(lang), it.hours ?: 1.d, it.rate ?: it.amount) }
+      rows.map { DebiInvoiceLine(it.description(lang), it.hours ?: 1.d, it.rate ?: it.amount, it.vatFree) }
     )))
   }
 

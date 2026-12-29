@@ -23,7 +23,7 @@ export enum DebiInvoiceStatus {DRAFT = 'DRAFT', CONFIRMED = 'CONFIRMED', SENT = 
 // class debi.DebiInvoice
 export interface DebiInvoice {id: string; externalId?: string; number: string; status: DebiInvoiceStatus; issueDate: LocalDate; dueDate?: LocalDate; netAmount: number; grossAmount: number; openAmount: number}
 // class debi.DebiInvoiceLine
-export interface DebiInvoiceLine {description: string; quantity: number; unitPrice: number}
+export interface DebiInvoiceLine {description: string; quantity: number; unitPrice: number; vatFree: boolean}
 // class debi.DebiInvoiceQuery
 export interface DebiInvoiceQuery {externalIds: Array<string>; numbers: Array<string>}
 // class debi.DebiInvoiceRequest
@@ -41,7 +41,7 @@ export interface Project {customerId: Id<Customer>; name: string; description?: 
 // class invoices.InvoiceRow$Type
 export enum InvoiceRowType {CUSTOM = 'CUSTOM', TIMEENTRY = 'TIMEENTRY', CORRECTION = 'CORRECTION'}
 // class invoices.InvoiceRow
-export interface InvoiceRow {description: string; amount: number; hours?: number; rate?: number; type: InvoiceRowType}
+export interface InvoiceRow {description: string; amount: number; hours?: number; rate?: number; type: InvoiceRowType; vatFree: boolean}
 // class invoices.Invoice
 export interface Invoice {id: InvoiceId; projectId: Id<Project>; date: LocalDate; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean; status: InvoiceStatus; paidAmount: number; debiKey?: string; debiId?: string; debiNumber?: string; updatedAt?: Instant}
 // class users.AuthRole

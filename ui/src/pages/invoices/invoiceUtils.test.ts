@@ -1,5 +1,5 @@
 import {InvoiceRowType, InvoiceStatus, type InvoiceView} from 'src/api/types'
-import {amount, paidAmount, remainingAmount, totalAmount} from './invoiceUtils'
+import {amount, paidAmount, remainingAmount, totalAmount, vatAmount} from './invoiceUtils'
 
 function invoiceView(options: {paidAmount?: number, status?: InvoiceStatus} = {}): InvoiceView {
   return {
@@ -16,7 +16,7 @@ function invoiceView(options: {paidAmount?: number, status?: InvoiceStatus} = {}
       paidAmount: options.paidAmount ?? 0,
       projectId: '1',
       revenueMonth: '2026-01-01',
-      rows: [{amount: 100, description: '', type: InvoiceRowType.CUSTOM}],
+      rows: [{amount: 100, description: '', type: InvoiceRowType.CUSTOM, vatFree: false}],
       status: options.status ?? InvoiceStatus.SENT,
       title: ''
     }
@@ -27,6 +27,14 @@ describe('invoiceUtils', () => {
   it('calculates total amount with vat', () => {
     expect(amount(invoiceView())).to.eq(100)
     expect(totalAmount(invoiceView())).to.eq(124)
+  })
+
+  it('does not add vat to vat free rows', () => {
+    const invoice = invoiceView()
+    invoice.invoice.rows.push({amount: 10, description: 'Late fee', type: InvoiceRowType.CUSTOM, vatFree: true})
+    expect(amount(invoice)).to.eq(110)
+    expect(vatAmount(invoice)).to.eq(24)
+    expect(totalAmount(invoice)).to.eq(134)
   })
 
   it('calculates remaining amount from partial payment', () => {

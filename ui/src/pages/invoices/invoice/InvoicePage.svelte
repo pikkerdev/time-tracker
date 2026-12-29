@@ -2,28 +2,19 @@
   import {changeLangInUrl, formatAmount, formatDate, lang, langsOptions, t} from 'i18n'
   import Button from 'src/components/Button.svelte'
   import type {InvoiceDetails, InvoiceId} from 'src/api/types'
-  import {InvoiceStatus} from 'src/api/types'
   import {onMount} from 'svelte'
   import api from 'src/api/api'
   import SegmentedControl from 'src/components/SegmentedControl.svelte'
+  import {amount, paidAmount, remainingAmount, totalAmount, vatAmount} from 'src/pages/invoices/invoiceUtils'
 
   export let id: InvoiceId
 
-  let amount: number
-  let total: number
-  let paid: number
-  let remaining: number
   let details: InvoiceDetails
   onMount(async () => {
     details = await api.get(`invoices/${id}`)
-    amount = details.invoice.rows.reduce((sum, row) => sum + row.amount, 0)
-    total = amount * (1 + details.vat)
   })
 
-  $: paid = details?.invoice.status === InvoiceStatus.PAID
-    ? Math.max(details.invoice.paidAmount, total)
-    : details?.invoice.paidAmount ?? 0
-  $: remaining = Math.max(0, (total ?? 0) - paid)
+  $: paid = details ? paidAmount(details) : 0
 
   function print() {
     window.print()
@@ -102,7 +93,7 @@
       <tbody>
       {#each details?.invoice.rows ?? [] as row}
         <tr>
-          <td class="td">{row.description.toTitleCase()} {['DEVELOPER', 'INTERN', 'ARCHITECT'].includes(row.description) ? ` ${t.invoices.workingHour}` : ''}</td>
+          <td class="td">{row.description.toTitleCase()} {['DEVELOPER', 'INTERN', 'ARCHITECT'].includes(row.description) ? ` ${t.invoices.workingHour}` : ''}{row.vatFree ? ` (${t.invoices.vatFree})` : ''}</td>
           <td class="td td-num">{row.hours}</td>
           {#if row.rate != null}
             <td class="td td-num">{formatAmount(row.rate)}</td>
@@ -116,16 +107,16 @@
       <tfoot>
       <tr>
         <td class="tfoot-label" colspan="3">{t.invoices.subtotal}</td>
-        <td class="tfoot-value">{formatAmount(amount ?? 0)}</td>
+        <td class="tfoot-value">{formatAmount(details ? amount(details) : 0)}</td>
       </tr>
       <tr>
         <td class="tfoot-label" colspan="3">{t.invoices.vat} ({details?.vat * 100}%)</td>
-        <td class="tfoot-value">{formatAmount(amount * details?.vat)}</td>
+        <td class="tfoot-value">{formatAmount(details ? vatAmount(details) : 0)}</td>
       </tr>
       <tr>
         <td class="tfoot-label tfoot-label-total" colspan="3">{t.invoices.totalAmount}</td>
         <td
-          class="tfoot-value tfoot-value-total">{formatAmount((amount ?? 0) + (amount * details?.vat))}</td>
+          class="tfoot-value tfoot-value-total">{formatAmount(details ? totalAmount(details) : 0)}</td>
       </tr>
       {#if paid > 0}
         <tr>
@@ -134,7 +125,7 @@
         </tr>
         <tr>
           <td class="tfoot-label" colspan="3">{t.invoices.remainingAmount}</td>
-          <td class="tfoot-value">{formatAmount(remaining)}</td>
+          <td class="tfoot-value">{formatAmount(remainingAmount(details))}</td>
         </tr>
       {/if}
       </tfoot>
