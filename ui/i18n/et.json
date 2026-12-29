@@ -128,7 +128,7 @@
     "description": "Võimaldab Claude'il ja teistel AI agentidel TimeTrackeris projekte vaadata ja aega logida. Lisa see üks kord kogu tiimile (custom connector).",
     "shared": "Võti on kogu tiimi peale ühine. Igaüks, kellel see on, saab vaadata ja logida iga tiimiliikme aega, kuid mitte kasutada administraatori funktsioone.",
     "url": "URL",
-    "header": "Päis"
+    "token": "Bearer token"
   },
   "members": {
     "title": "Liikmed",

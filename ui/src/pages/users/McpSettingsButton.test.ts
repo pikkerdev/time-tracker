@@ -19,13 +19,13 @@ describe('McpSettingsButton', () => {
   it('shows the existing token', async () => {
     vi.spyOn(api, 'get').mockResolvedValue([key])
     const post = vi.spyOn(api, 'post')
-    expect(await openAndGetValues()).to.deep.equal([`${location.origin}/mcp`, 'Authorization: Bearer tt-123'])
+    expect(await openAndGetValues()).to.deep.equal([`${location.origin}/mcp`, 'tt-123'])
     expect(post).not.toHaveBeenCalled()
   })
 
   it('creates a token when there is none', async () => {
     vi.spyOn(api, 'get').mockResolvedValue([])
     vi.spyOn(api, 'post').mockResolvedValue(key)
-    expect((await openAndGetValues())[1]).to.contain('tt-123')
+    expect((await openAndGetValues())[1]).to.equal('tt-123')
   })
 })

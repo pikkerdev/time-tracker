@@ -12,7 +12,7 @@
 
   $: fields = key ? [
     [t.mcp.url, `${location.origin}/mcp`],
-    [t.mcp.header, `Authorization: Bearer ${key.key}`]
+    [t.mcp.token, key.key]
   ] : []
 
   async function open() {

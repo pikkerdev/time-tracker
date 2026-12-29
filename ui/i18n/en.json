@@ -128,7 +128,7 @@
     "description": "Lets Claude and other AI agents list projects and log time in TimeTracker. Add it once as a custom connector for the whole team.",
     "shared": "The token is shared by the team. Anyone who has it can read and log time as any team member, but not use admin functions.",
     "url": "URL",
-    "header": "Header"
+    "token": "Bearer token"
   },
   "members": {
     "title": "Members",
