@@ -1,5 +1,6 @@
 package db
 
+import auth.ApiKey
 import customers.Customer
 import db.Status.DELETED
 import invoices.*
@@ -26,6 +27,8 @@ object TestData {
   val admin = User("Admin", "Admin", Email("admin@test.ee"), authRole = ADMIN , createdAt = now)
   val user = User("User", "User", Email("user@test.ee"), authRole = EXTERNAL, createdAt = now)
   val customerUser = User("Customer", "Customer", Email("customer@test.ee"), authRole = CUSTOMER, createdAt = now)
+
+  val apiKey = ApiKey("tt-test-key", createdAt = now)
 
   val customer = Customer("Customer1")
   val customer2 = Customer("Customer2", status = DELETED)

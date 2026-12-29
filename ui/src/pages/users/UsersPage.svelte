@@ -9,6 +9,7 @@
   import Badge from 'src/components/Badge.svelte'
   import Modal from 'src/components/Modal.svelte'
   import UserForm from 'src/pages/users/UserForm.svelte'
+  import McpSettingsButton from 'src/pages/users/McpSettingsButton.svelte'
   import UserAvatar from 'src/layout/UserAvatar.svelte'
 
   const roleTones = {[AuthRole.ADMIN]: 'warning', [AuthRole.INTERNAL]: 'info', [AuthRole.EXTERNAL]: 'neutral', [AuthRole.CUSTOMER]: 'neutral'} as const
@@ -25,6 +26,7 @@
 </script>
 
 <MainPageLayout title={t.users.title}>
+  <McpSettingsButton slot="after-title"/>
   <SortableTable columns={[
     [t.users.name, 'name'],
     [t.users.phone, 'phone'],

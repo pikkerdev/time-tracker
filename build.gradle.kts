@@ -19,6 +19,7 @@ dependencies {
   implementation(klite("slf4j"))
   implementation(klite("oauth"))
   implementation(klite("email"))
+  implementation(klite("ai"))
   implementation("org.postgresql:postgresql:42.7.15")
 
   testImplementation(klite("jdbc-test"))

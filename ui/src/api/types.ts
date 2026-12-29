@@ -1,5 +1,7 @@
 export type Entity<T extends Entity<T>> = {id: Id<T>}
 
+// class auth.ApiKey
+export interface ApiKey {key: string; name: string; createdAt: Instant; id: Id<ApiKey>}
 // class auth.EmailCodeRequest
 export interface EmailCodeRequest {email: Email; code: string}
 // class auth.EmailRequest
@@ -42,6 +44,10 @@ export interface InvoiceWithIds {invoice: Invoice; customerId: Id<Customer>; cre
 export type CountryCode = string
 // class locations.CountryConfig
 export interface CountryConfig {phoneAreaCode: string}
+// class mcp.McpRoutes$ListedProject
+export interface McpRoutesListedProject {id: Id<Project>; name: string; customerName?: string; activities: Array<string>; storyTrackerId?: number}
+// class mcp.McpRoutes$ListedTimeEntry
+export interface McpRoutesListedTimeEntry {id: Id<TimeEntry>; projectId: Id<Project>; projectName?: string; date: LocalDate; hours: number; activity: string; description?: string; storyIds: Array<string>; invoiced: boolean}
 // class projects.MonthlyStats
 export interface MonthlyStats {billedHours: number; unbilledHours: number; billedRevenue: number; unbilledRevenue: number; workValue: number}
 // class projects.ProjectMember

@@ -1,6 +1,8 @@
 package db
 
+import auth.ApiKeyRepository
 import customers.CustomerRepository
+import db.TestData.apiKey
 import db.TestData.invoice
 import db.TestData.project
 import db.TestData.timeEntry
@@ -35,6 +37,7 @@ abstract class BaseMocks {
     val projectMemberRepository = mock<ProjectMemberRepository>(relaxed = true)
     val timeEntryRepository = mock<TimeEntryRepository>(relaxed = true)
     val invoiceRepository = mock<InvoiceRepository>(relaxed = true)
+    val apiKeyRepository = mock<ApiKeyRepository>(relaxed = true)
 
     inline fun <reified T: Any> create() = registry.create(T::class)
 
@@ -55,6 +58,11 @@ abstract class BaseMocks {
       every { save(any()) } returns 1
       every { get(TestData.admin.id) } returns TestData.admin
       every { list() } returns listOf(user)
+    }
+
+    apiKeyRepository.apply {
+      every { byKey(any()) } returns null
+      every { byKey(apiKey.key) } returns apiKey
     }
 
     projectRepository.apply {

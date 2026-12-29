@@ -1,4 +1,5 @@
 import auth.AccessChecker
+import auth.ApiKeyRoutes
 import auth.AuthUserProvider
 import auth.EmailAuthRoutes
 import auth.Public
@@ -17,6 +18,7 @@ import klite.oauth.AuthRoutes
 import klite.oauth.GoogleOAuthClient
 import klite.oauth.OAuthRoutes
 import klite.oauth.OAuthUserProvider
+import mcp.McpRoutes
 import projects.ProjectRoutes
 import timeentries.TimeEntryRoutes
 import users.UserRoutes
@@ -60,10 +62,17 @@ fun main() {
       annotated<CustomerRoutes>("/customers")
       annotated<UserRoutes>("/users")
       annotated<InvoiceRoutes>("/invoices")
+      annotated<ApiKeyRoutes>("/api-keys")
       annotated<AuthRoutes>(annotations = listOf(Public()))
       annotated<EmailAuthRoutes>("/auth", listOf(Public()))
       if (Config.optional("E2E_AUTH") == "true") annotated<E2eAuthRoutes>("/e2e/login")
     }
+
+    context("/mcp") {
+      useOnly<JsonBody>()
+      annotated<McpRoutes>()
+    }
+
     start()
   }
 }

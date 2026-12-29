@@ -9,3 +9,4 @@
 --include project_member.sql
 --include invoices.sql
 --include time_entry.sql
+--include api_keys.sql

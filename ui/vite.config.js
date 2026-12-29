@@ -15,7 +15,7 @@ export default defineConfig({
   server: {
     port: 8000,
     proxy: {
-      '^/(api|oauth)': {
+      '^/(api|oauth|mcp)': {
         target: 'http://localhost:8080',
         changeOrigin: false
       },
