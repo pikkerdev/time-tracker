@@ -9,6 +9,8 @@
   import api from 'src/api/api'
   import {showToast} from 'src/stores/toasts'
   import {user} from 'src/stores/auth'
+  import {debi, debiInvoicesUrl} from 'src/stores/debi'
+  import {statusLabels, statusTones} from 'src/pages/invoices/invoiceUtils'
 
   export let timeEntries: TimeEntryView[]
   export let onSaved: () => void = () => {}
@@ -25,6 +27,8 @@
       timeEntries = timeEntries.filter(i => i.entry.id !== id)
     }
   }
+
+  $: invoiceUrl = (e: TimeEntryView) => e.invoice?.debiId && $debi ? debiInvoicesUrl($debi, e.invoice.debiId) : `/invoices/${e.entry.invoiceId}`
 
   function toggleEntry(entryId: string) {
     selectedEntryIds = selectedEntryIds.includes(entryId)
@@ -73,7 +77,14 @@
       <div class="flex items-center justify-end gap-0.5">
         {#if invoiced}
           {#if $user.isAdmin}
-            <a href="/invoices/{e.entry.invoiceId}" target="_blank" title={t.invoices.preview}><Badge class="hover:bg-stone-200">#{e.entry.invoiceId}</Badge></a>
+            <a href={invoiceUrl(e)} target="_blank" title={t.invoices.preview}>
+              {#if e.invoice}
+                <Badge tone={statusTones[e.invoice.status]}>{statusLabels[e.invoice.status]}</Badge>
+                <div class="mt-0.5 text-xs text-stone-500">#{e.invoice.number}</div>
+              {:else}
+                <Badge class="hover:bg-stone-200">#{e.entry.invoiceId}</Badge>
+              {/if}
+            </a>
           {:else}
             <Badge label={t.timeEntries.invoiced}/>
           {/if}

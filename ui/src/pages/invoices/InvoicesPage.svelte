@@ -9,18 +9,17 @@
   import Stat from 'src/components/Stat.svelte'
   import Dropdown from 'src/components/Dropdown.svelte'
   import {showToast} from 'src/stores/toasts'
+  import {debi, debiInvoicesUrl} from 'src/stores/debi'
   import Icon from 'src/icons/Icon.svelte'
   import Modal from 'src/components/Modal.svelte'
   import InvoiceForm from 'src/pages/invoices/InvoiceForm.svelte'
   import CheckboxField from 'src/forms/CheckboxField.svelte'
   import BreakdownModal from 'src/pages/invoices/BreakdownModal.svelte'
-  import {paidAmount, remainingAmount, totalAmount} from 'src/pages/invoices/invoiceUtils'
+  import {paidAmount, remainingAmount, statusLabels, statusTones, totalAmount} from 'src/pages/invoices/invoiceUtils'
   import Form from 'src/forms/Form.svelte'
   import NumberField from 'src/forms/NumberField.svelte'
 
   const todayStr = new Date().toISOString().slice(0, 10)
-  const statusLabels = {[InvoiceStatus.CREATED]: t.invoices.created, [InvoiceStatus.SENT]: t.invoices.sent, [InvoiceStatus.PAID]: t.invoices.paid}
-  const statusTones = {[InvoiceStatus.CREATED]: 'neutral', [InvoiceStatus.SENT]: 'info', [InvoiceStatus.PAID]: 'success'} as const
 
   let invoices: InvoiceView[]
   let invoiceToEdit: Invoice | false = false
@@ -91,6 +90,11 @@
 </script>
 
 <MainPageLayout title={t.invoices.title}>
+  <svelte:fragment slot="after-title">
+    {#if $debi?.enabled}
+      <a class="btn primary" href={debiInvoicesUrl($debi)} target="_blank"><Icon name="external-link"/>{t.debi.open}</a>
+    {/if}
+  </svelte:fragment>
   <svelte:fragment slot="toolbar">
     <CheckboxField label={t.invoices.showPaid} bind:checked={showPaid}/>
   </svelte:fragment>

@@ -15,6 +15,7 @@ import db.TestData.invoice
 import db.TestData.project
 import db.TestData.project3
 import db.TestData.projectMember
+import db.TestData.sentToDebi
 import db.TestData.timeEntry
 import db.TestData.timeEntry2
 import db.TestData.timeEntry3
@@ -63,6 +64,15 @@ class TimeEntryRepositoryTest: DBTest() {
     expect(repository.listView(user.id, from = date)).toContainExactly(timeEntryView)
     expect(repository.listView(user.id, project.id, from = date, to = today)).toContainExactly(timeEntryView)
     expect(repository.listView(user.id, from = today.plusDays(3))).toBeEmpty()
+  }
+
+  @Test fun `list view has number and status of the invoice`() {
+    repository.save(timeEntry.copy(invoiceId = invoice.id))
+    expect(repository.listView(from = date).first().invoice).toEqual(InvoiceRef("${invoice.id.value}", invoice.status))
+
+    invoiceRepository.save(sentToDebi)
+    repository.save(timeEntry.copy(invoiceId = sentToDebi.id))
+    expect(repository.listView(from = date).first().invoice).toEqual(InvoiceRef("20260601000", sentToDebi.status, sentToDebi.debiId))
   }
 
   @Test fun listViewForCustomer() {

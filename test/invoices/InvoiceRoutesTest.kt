@@ -6,6 +6,7 @@ import ch.tutteli.atrium.api.verbs.expect
 import db.BaseMocks
 import db.Id
 import db.TestData.customer
+import db.TestData.debiConnection
 import db.TestData.fixedPriceInvoice
 import db.TestData.fixedPriceRow
 import db.TestData.invoice
@@ -15,12 +16,16 @@ import db.TestData.invoiceRow
 import db.TestData.invoiceView
 import db.TestData.invoiceWithIds
 import db.TestData.project
+import db.TestData.sentToDebi
 import db.TestData.timeEntry
 import db.TestData.timeEntry2
 import db.TestData.user
+import debi.DebiService
 import invoices.Invoice.Status.*
 import io.mockk.every
 import io.mockk.verify
+import io.mockk.mockk
+import io.mockk.verifyOrder
 import io.mockk.verifySequence
 import klite.d
 import org.junit.jupiter.api.Test
@@ -88,6 +93,37 @@ class InvoiceRoutesTest: BaseMocks() {
       invoiceRepository.save(invoiceToSave)
       timeEntryRepository.updateInvoiceId(timeEntryIds, invoice.id)
     }
+  }
+
+  @Test fun `create in Debi when it is enabled`() {
+    val timeEntryIds = listOf(timeEntry.id, timeEntry2.id)
+    val debiService = mockk<DebiService>()
+    val routes = InvoiceRoutes(invoiceRepository, customerRepository, projectRepository, timeEntryRepository, userRepository, debiService)
+    val created = invoice.copy(debiKey = "tt-1")
+    val sent = created.copy(debiId = "5h", debiNumber = "20260601000")
+    every { timeEntryRepository.listByIds(timeEntryIds) } returns listOf(timeEntry, timeEntry2)
+    every { customerRepository.get(customer.id) } returns customer
+    every { debiService.enabled() } returns debiConnection
+    every { debiService.send(debiConnection, created, customer, project) } returns sent
+
+    expect(routes.create(invoiceCreateRequest.copy(debiKey = "tt-1"))).toEqual(sent)
+
+    verifyOrder {
+      invoiceRepository.save(created)
+      timeEntryRepository.updateInvoiceId(timeEntryIds, invoice.id)
+      debiService.send(debiConnection, created, customer, project)
+      invoiceRepository.save(sent)
+    }
+  }
+
+  @Test fun `invoices created in Debi can not be changed here`() {
+    every { invoiceRepository.get(sentToDebi.id) } returns sentToDebi
+    val request = InvoiceUpdateRequest(sentToDebi.id, invoice.date, invoice.title, invoice.description, invoice.dueDate, invoice.revenueMonth, invoice.rows)
+
+    expect { routes.update(sentToDebi.id, request) }.toThrow<IllegalArgumentException>()
+    expect { routes.delete(sentToDebi.id) }.toThrow<IllegalArgumentException>()
+    expect { routes.setStatus(sentToDebi.id, SENT) }.toThrow<IllegalArgumentException>()
+    expect { routes.setPaidAmount(sentToDebi.id, 1.d) }.toThrow<IllegalArgumentException>()
   }
 
   @Test fun `create fixed price invoice`() {
@@ -184,7 +220,9 @@ class InvoiceRoutesTest: BaseMocks() {
     routes.setStatus(invoice.id, PAID)
 
     verifySequence {
+      invoiceRepository.get(invoice.id)
       invoiceRepository.setStatus(invoice.id, CREATED)
+      invoiceRepository.get(invoice.id)
       invoiceRepository.setStatus(invoice.id, SENT)
       invoiceRepository.get(invoice.id)
       invoiceRepository.setPayment(invoice.id, invoice.totalAmount(), PAID)

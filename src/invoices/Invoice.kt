@@ -10,6 +10,7 @@ import klite.d
 import klite.jdbc.BaseEntity
 import klite.jdbc.JsonColumn
 import klite.jdbc.UpdatableEntity
+import klite.json.JsonIgnore
 import projects.Project
 import users.User
 import java.time.Instant
@@ -27,8 +28,13 @@ data class Invoice(
   val fixedPrice: Boolean = false,
   val status: Status = CREATED,
   val paidAmount: Decimal = 0.d,
+  val debiKey: String? = null,
+  val debiId: String? = null,
+  val debiNumber: String? = null,
   override var updatedAt: Instant? = null,
 ): BaseEntity<InvoiceId>, UpdatableEntity {
+  @JsonIgnore val netAmount get() = rows.fold(0.d) { sum, row -> sum + row.amount }
+
   enum class Status {
     CREATED, SENT, PAID
   }
@@ -41,7 +47,7 @@ data class InvoiceRow(
   val rate: Decimal? = null,
   val type: Type = Type.CUSTOM
 ) {
-  enum class Type { CUSTOM, TIMEENTRY }
+  enum class Type { CUSTOM, TIMEENTRY, CORRECTION }
 
   init {
     if (hours != null && rate != null) {
@@ -53,7 +59,7 @@ data class InvoiceRow(
 }
 
 fun Invoice.totalAmount(vat: Decimal = vatRate): Decimal =
-  rows.fold(0.d) { sum, row -> sum + row.amount } * (1.d + vat)
+  netAmount * (1.d + vat)
 
 data class InvoiceView(
   val invoice: Invoice,

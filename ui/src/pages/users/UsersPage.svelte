@@ -9,6 +9,7 @@
   import Badge from 'src/components/Badge.svelte'
   import Modal from 'src/components/Modal.svelte'
   import UserForm from 'src/pages/users/UserForm.svelte'
+  import DebiSettingsButton from 'src/pages/users/DebiSettingsButton.svelte'
   import McpSettingsButton from 'src/pages/users/McpSettingsButton.svelte'
   import UserAvatar from 'src/layout/UserAvatar.svelte'
 
@@ -26,7 +27,10 @@
 </script>
 
 <MainPageLayout title={t.users.title}>
-  <McpSettingsButton slot="after-title"/>
+  <svelte:fragment slot="after-title">
+    <DebiSettingsButton/>
+    <McpSettingsButton/>
+  </svelte:fragment>
   <SortableTable columns={[
     [t.users.name, 'name'],
     [t.users.phone, 'phone'],

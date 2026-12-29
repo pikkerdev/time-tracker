@@ -5,6 +5,8 @@ import auth.EmailAuthRoutes
 import auth.Public
 import customers.CustomerRoutes
 import db.initDB
+import debi.DebiRoutes
+import debi.DebiSyncJob
 import e2e.E2eAuthRoutes
 import invoices.InvoiceRoutes
 import klite.*
@@ -13,6 +15,7 @@ import klite.email.FakeEmailSender
 import klite.email.SmtpEmailSender
 import klite.http.httpClient
 import klite.jdbc.RequestTransactionHandler
+import klite.jobs.JobRunner
 import klite.json.JsonBody
 import klite.oauth.AuthRoutes
 import klite.oauth.GoogleOAuthClient
@@ -23,8 +26,10 @@ import projects.ProjectRoutes
 import timeentries.TimeEntryRoutes
 import users.UserRoutes
 import java.nio.file.Path
+import javax.sql.DataSource
 import kotlin.io.path.exists
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 fun main() {
   if (!Config.isProd) Config.useEnvFile()
@@ -46,6 +51,10 @@ fun main() {
 
     register(if (Config.isProd) SmtpEmailSender::class else FakeEmailSender::class)
 
+    use(JobRunner(registry.require<DataSource>(), requestIdGenerator).apply {
+      schedule(registry.require<DebiSyncJob>(), 5.minutes, delay = 1.minutes)
+    })
+
     context("/oauth") {
       register<OAuthUserProvider>(AuthUserProvider::class)
       register<GoogleOAuthClient>()
@@ -63,6 +72,7 @@ fun main() {
       annotated<UserRoutes>("/users")
       annotated<InvoiceRoutes>("/invoices")
       annotated<ApiKeyRoutes>("/api-keys")
+      annotated<DebiRoutes>("/debi")
       annotated<AuthRoutes>(annotations = listOf(Public()))
       annotated<EmailAuthRoutes>("/auth", listOf(Public()))
       if (Config.optional("E2E_AUTH") == "true") annotated<E2eAuthRoutes>("/e2e/login")

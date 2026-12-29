@@ -3,6 +3,7 @@ package timeentries
 import db.CrudRepository
 import db.Id
 import db.Status.ACTIVE
+import invoices.Invoice
 import invoices.InvoiceId
 import invoices.InvoiceRow
 import invoices.InvoiceRow.Type.TIMEENTRY
@@ -19,7 +20,8 @@ import javax.sql.DataSource
 
 class TimeEntryRepository(db: DataSource): CrudRepository<TimeEntry>(db, "time_entry") {
   private val viewFrom =
-    "$table join projects p on projectId = p.id join users u on userId = u.id join customers c on p.customerId = c.id"
+    "$table join projects p on projectId = p.id join users u on userId = u.id join customers c on p.customerId = c.id " +
+      "left join lateral (select coalesce(debiNumber, id::text) invoiceNumber, status invoiceStatus, debiId from invoices where id = $table.invoiceId) i on true"
 
   override val defaultOrder = "order by date desc, $table.id desc"
 
@@ -47,7 +49,8 @@ class TimeEntryRepository(db: DataSource): CrudRepository<TimeEntry>(db, "time_e
       mapper(),
       getString("c.name"),
       getString("p.name"),
-      getString("u.firstName") + " " + getString("u.lastName")
+      getString("u.firstName") + " " + getString("u.lastName"),
+      getString("invoiceNumber")?.let { InvoiceRef(it, Invoice.Status.valueOf(getString("invoiceStatus")), getString("debiId")) }
     )
 
   fun listViewForCustomer(

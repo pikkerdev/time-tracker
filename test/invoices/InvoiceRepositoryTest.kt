@@ -13,6 +13,7 @@ import db.TestData.invoice
 import db.TestData.invoiceRow
 import db.TestData.project
 import db.TestData.project3
+import db.TestData.sentToDebi
 import db.TestData.timeEntry
 import db.TestData.timeEntry2
 import db.TestData.user
@@ -76,6 +77,29 @@ class InvoiceRepositoryTest: DBTest() {
     expect(view.creatorName).toEqual(user.name)
     expect(view.customerName).toEqual(customer.name)
     expect(view.projectName).toEqual(project.name)
+  }
+
+  @Test fun `invoices created in Debi are not listed`() {
+    repository.save(invoice)
+    expect(repository.hasDebiInvoices()).toEqual(false)
+    expect(repository.countNotInDebi()).toEqual(1)
+
+    repository.save(sentToDebi)
+    expect(repository.listView(null).map { it.invoice }).toEqual(listOf(invoice))
+    expect(repository.hasDebiInvoices()).toEqual(true)
+    expect(repository.countNotInDebi()).toEqual(1)
+
+    repository.setStatus(invoice.id, PAID)
+    expect(repository.countNotInDebi()).toEqual(0)
+  }
+
+  @Test fun `deleting an invoice releases its time entries`() {
+    val timeEntryRepository = TimeEntryRepository(db)
+    repository.save(sentToDebi)
+    timeEntryRepository.save(timeEntry.copy(invoiceId = sentToDebi.id))
+
+    repository.delete(sentToDebi.id)
+    expect(timeEntryRepository.get(timeEntry.id)).toEqual(timeEntry)
   }
 
   @Test fun `exception when deleting not existing invoice`() {

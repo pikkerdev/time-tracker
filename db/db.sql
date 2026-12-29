@@ -10,3 +10,4 @@
 --include invoices.sql
 --include time_entry.sql
 --include api_keys.sql
+--include debi_connection.sql

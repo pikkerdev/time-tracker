@@ -3,6 +3,8 @@ package db
 import auth.ApiKey
 import customers.Customer
 import db.Status.DELETED
+import debi.DebiConnection
+import debi.DebiInvoice
 import invoices.*
 import klite.Email
 import klite.d
@@ -45,6 +47,9 @@ object TestData {
   val fixedPriceRow = InvoiceRow(description = "Fixed price", amount = 1000.d)
   val invoice = Invoice(InvoiceId(2026060101), project.id, LocalDate.of(2026, 6, 1),"Invoice 1", description = "development", dueDate = LocalDate.of(2026, 6, 14), revenueMonth = LocalDate.of(2026, 5, 1), rows = listOf(invoiceRow))
   val fixedPriceInvoice = invoice.copy(rows = listOf(fixedPriceRow), fixedPrice = true)
+  val debiConnection = DebiConnection("https://debi.ee", "encrypted", "3g", "Pikker")
+  val debiInvoice = DebiInvoice("5h", "tt-1", "20260601000", DebiInvoice.Status.DRAFT, invoice.date, invoice.dueDate, 15.d, 18.6.d, 18.6.d)
+  val sentToDebi = invoice.copy(id = InvoiceId(2026060102), debiKey = "tt-1", debiId = debiInvoice.id, debiNumber = debiInvoice.number)
   val timeEntry = TimeEntry(project.id, user.id, invoiceId = null, date, 7.5.d, hourlyRate = 88.d, DEVELOPER, )
   val timeEntry2 = TimeEntry(project.id, user.id, hours = 4.d, hourlyRate = 60.d, role = DEVELOPER)
   val timeEntry3 = TimeEntry(project3.id, user.id, hours = 4.5.d, hourlyRate = 60.d, role = DEVELOPER)

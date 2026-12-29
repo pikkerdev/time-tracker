@@ -30,7 +30,7 @@ class InvoiceRepository(db: DataSource): BaseCrudRepository<Invoice, InvoiceId>(
     db.select(viewFrom, notNullValues(
       Invoice::projectId eq projectId,
       if (!showPaid) "invoices.status" neq Status.PAID else null
-    ), suffix = defaultOrder) { viewMapper() }
+    ) + (Invoice::debiKey to null), suffix = defaultOrder) { viewMapper() }
 
   private fun ResultSet.viewMapper() =
     InvoiceView(
@@ -39,6 +39,10 @@ class InvoiceRepository(db: DataSource): BaseCrudRepository<Invoice, InvoiceId>(
       getString("c.name"),
       getString("p.name")
     )
+
+  fun hasDebiInvoices() = count(sql("debiKey is not null")) > 0
+
+  fun countNotInDebi() = count(Invoice::status neq Status.PAID, Invoice::debiId to null).toInt()
 
   fun delete(id: InvoiceId): Boolean {
     return if (db.delete(table, Invoice::id eq id) == 1) true else throw NoSuchElementException()

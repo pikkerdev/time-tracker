@@ -20,6 +20,7 @@ dependencies {
   implementation(klite("oauth"))
   implementation(klite("email"))
   implementation(klite("ai"))
+  implementation(klite("jobs"))
   implementation("org.postgresql:postgresql:42.7.15")
 
   testImplementation(klite("jdbc-test"))

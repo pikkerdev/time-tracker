@@ -1,4 +1,8 @@
+import {t} from 'i18n'
 import {InvoiceStatus, type InvoiceView} from 'src/api/types'
+
+export const statusLabels = {[InvoiceStatus.CREATED]: t.invoices.created, [InvoiceStatus.SENT]: t.invoices.sent, [InvoiceStatus.PAID]: t.invoices.paid}
+export const statusTones = {[InvoiceStatus.CREATED]: 'neutral', [InvoiceStatus.SENT]: 'info', [InvoiceStatus.PAID]: 'success'} as const
 
 export function amount(invoiceView: InvoiceView): number {
   return invoiceView.invoice.rows?.reduce((sum, row) => sum + row.amount, 0) ?? 0

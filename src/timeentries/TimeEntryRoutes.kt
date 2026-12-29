@@ -35,9 +35,11 @@ class TimeEntryRoutes(
     @QueryParam from: LocalDate? = null,
     @QueryParam to: LocalDate? = null
   ) =
-    if (user.isCustomer) timeEntryRepository.listViewForCustomer(user.id, projectId, from, to)
+    if (user.isCustomer) timeEntryRepository.listViewForCustomer(user.id, projectId, from, to).withoutInvoice()
     else if (user.isAdmin) timeEntryRepository.listView(userId, projectId, from, to)
-    else timeEntryRepository.listView(user.id, projectId, from, to)
+    else timeEntryRepository.listView(user.id, projectId, from, to).withoutInvoice()
+
+  private fun List<TimeEntryView>.withoutInvoice() = map { it.copy(invoice = null) }
 
   @POST @Access(ADMIN, INTERNAL, EXTERNAL)
   fun saveTimeEntry(@AttrParam user: User, timeEntry: TimeEntry): TimeEntry {

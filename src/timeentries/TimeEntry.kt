@@ -2,6 +2,7 @@ package timeentries
 
 import db.Entity
 import db.Id
+import invoices.Invoice
 import invoices.InvoiceId
 import klite.Decimal
 import klite.Decimal.ZERO
@@ -29,5 +30,8 @@ data class TimeEntryView(
   val entry: TimeEntry,
   val customerName: String,
   val projectName: String,
-  val userName: String
+  val userName: String,
+  val invoice: InvoiceRef? = null
 )
+
+data class InvoiceRef(val number: String, val status: Invoice.Status, val debiId: String? = null)

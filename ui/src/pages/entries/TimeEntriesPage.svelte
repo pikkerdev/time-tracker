@@ -37,6 +37,11 @@
     timeEntries = timeEntries.map(e => updatedMap.get(e.entry.id) ?? e)
   }
 
+  async function onInvoiced() {
+    selectEntries = false
+    await loadEntries(from, to, projectId, userId)
+  }
+
   $: if (from && to) loadEntries(from, to, projectId, userId)
 
   $: totalHours = timeEntries?.sum(e => e.entry.hours) ?? 0
@@ -100,7 +105,7 @@
 </MainPageLayout>
 
 <Modal title={t.invoices.create} bind:show={createInvoice} wide>
-  <InvoiceForm {selectedEntryIds} bind:show={createInvoice}/>
+  <InvoiceForm {selectedEntryIds} bind:show={createInvoice} onSaved={onInvoiced}/>
 </Modal>
 
 <Modal title={t.timeEntries.changeRate} bind:show={editEntries}>

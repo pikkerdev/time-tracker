@@ -3,6 +3,7 @@ package invoices
 import auth.Access
 import customers.CustomerRepository
 import db.Id
+import debi.DebiService
 import invoices.Invoice.Status
 import invoices.Invoice.Status.PAID
 import invoices.Invoice.Status.SENT
@@ -17,6 +18,7 @@ import timeentries.TimeEntryRepository
 import users.AuthRole.ADMIN
 import users.UserRepository
 import java.time.LocalDate
+import java.util.*
 
 @Access(ADMIN)
 class InvoiceRoutes(
@@ -24,7 +26,8 @@ class InvoiceRoutes(
   val customerRepository: CustomerRepository,
   val projectRepository: ProjectRepository,
   val timeEntryRepository: TimeEntryRepository,
-  val userRepository: UserRepository
+  val userRepository: UserRepository,
+  val debiService: DebiService
 ) {
   @GET fun get(@QueryParam projectId: Id<Project>?, @QueryParam showPaid: Boolean?) = repository.listView(projectId, showPaid ?: false)
 
@@ -43,16 +46,22 @@ class InvoiceRoutes(
     require(timeEntries.all { it.invoiceId == null }) { "Already Invoiced" }
     if (req.fixedPrice) require(req.rows.any { it.amount > 0.d }) { "Fixed price invoice must have a positive amount" }
     val rows = if (req.fixedPrice) req.rows else req.rows + timeEntryRepository.initialRows(req.timeEntryIds)
-    val invoice = Invoice(repository.nextId(req.date), projectId, req.date, req.title, req.description, req.dueDate, req.revenueMonth, rows, req.fixedPrice)
+    val debi = debiService.enabled()
+    val invoice = Invoice(repository.nextId(req.date), projectId, req.date, req.title, req.description, req.dueDate, req.revenueMonth, rows, req.fixedPrice,
+      debiKey = if (debi != null) req.debiKey ?: UUID.randomUUID().toString() else null)
     repository.save(invoice)
     timeEntryRepository.updateInvoiceId(req.timeEntryIds, invoice.id)
-    return invoice
+    if (debi == null) return invoice
+    val project = projectRepository.get(projectId)
+    return debiService.send(debi, invoice, customerRepository.get(project.customerId), project).also { repository.save(it) }
   }
+
+  private fun editable(id: InvoiceId) = repository.get(id).also { require(it.debiKey == null) { "debi.errors.editInDebi" } }
 
   @POST("/:id")
   fun update(@PathParam id: InvoiceId, req: InvoiceUpdateRequest): Invoice {
     require(id == req.id) { "Wrong id" }
-    val existing = repository.get(id)
+    val existing = editable(id)
     if (!existing.fixedPrice) {
       val lockedRows = timeEntryRepository.invoiceRows(id)
       require(lockedRows.all { row -> req.rows.count { it == row } >= lockedRows.count { it == row } }) {
@@ -72,20 +81,19 @@ class InvoiceRoutes(
   }
 
   @DELETE("/:id") fun delete(@PathParam id: InvoiceId) =
-    if (repository.get(id).status == PAID) throw ForbiddenException()
+    if (editable(id).status == PAID) throw ForbiddenException()
     else repository.delete(id)
 
   @POST("/:id/status")
   fun setStatus(@PathParam id: InvoiceId, status: Status): Boolean =
     if (status == PAID) {
-      val invoice = repository.get(id)
-      repository.setPayment(id, invoice.totalAmount(), PAID)
-    } else repository.setStatus(id, status)
+      repository.setPayment(id, editable(id).totalAmount(), PAID)
+    } else repository.setStatus(editable(id).id, status)
 
   @POST("/:id/paidAmount")
   fun setPaidAmount(@PathParam id: InvoiceId, paidAmount: Decimal): Invoice {
     require(paidAmount >= 0.d) { "Paid amount can not be negative" }
-    val invoice = repository.get(id)
+    val invoice = editable(id)
     val total = invoice.totalAmount()
     require(paidAmount <= total) { "Paid amount can not exceed total amount" }
     val status = when {
@@ -99,6 +107,6 @@ class InvoiceRoutes(
   }
 }
 
-data class InvoiceCreateRequest(val date: LocalDate, val timeEntryIds: List<Id<TimeEntry>>, val title: String, val description: String, val dueDate: LocalDate, val revenueMonth: LocalDate, val rows: List<InvoiceRow>, val fixedPrice: Boolean = false)
+data class InvoiceCreateRequest(val date: LocalDate, val timeEntryIds: List<Id<TimeEntry>>, val title: String = "", val description: String = "", val dueDate: LocalDate, val revenueMonth: LocalDate, val rows: List<InvoiceRow>, val fixedPrice: Boolean = false, val debiKey: String? = null)
 
 data class InvoiceUpdateRequest(val id: InvoiceId, val date: LocalDate, val title: String, val description: String, val dueDate: LocalDate, val revenueMonth: LocalDate, val rows: List<InvoiceRow>)

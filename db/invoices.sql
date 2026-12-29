@@ -78,3 +78,8 @@ update invoices set paidAmount = coalesce((
 
 --changeset invoices.fixedPrice
 alter table invoices add column fixedPrice boolean not null default false;
+
+--changeset invoices.debi
+alter table invoices add column debiKey text unique,
+  add column debiId text,
+  add column debiNumber text;

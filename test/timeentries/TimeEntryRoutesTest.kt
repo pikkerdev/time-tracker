@@ -13,6 +13,7 @@ import db.TestData.timeEntry
 import db.TestData.timeEntryView
 import db.TestData.today
 import db.TestData.user
+import invoices.Invoice.Status.CREATED
 import io.mockk.every
 import io.mockk.verify
 import klite.d
@@ -21,6 +22,13 @@ import java.time.LocalDate
 
 class TimeEntryRoutesTest: BaseMocks() {
   val routes = create<TimeEntryRoutes>()
+
+  @Test fun `only admins see the invoice`() {
+    val invoiced = timeEntryView.copy(invoice = InvoiceRef("1", CREATED))
+    every { timeEntryRepository.listView(any(), any(), any(), any()) } returns listOf(invoiced)
+    expect(routes.timeEntries(admin)).toContainExactly(invoiced)
+    expect(routes.timeEntries(user)).toContainExactly(timeEntryView)
+  }
 
   @Test fun `add time entry`() {
     every { projectMemberRepository.find(project.id, user.id) } returns projectMember

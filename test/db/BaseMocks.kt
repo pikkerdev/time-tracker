@@ -7,6 +7,8 @@ import db.TestData.invoice
 import db.TestData.project
 import db.TestData.timeEntry
 import db.TestData.user
+import debi.DebiClient
+import debi.DebiConnectionRepository
 import invoices.InvoiceRepository
 import io.mockk.clearAllMocks
 import io.mockk.every
@@ -38,6 +40,8 @@ abstract class BaseMocks {
     val timeEntryRepository = mock<TimeEntryRepository>(relaxed = true)
     val invoiceRepository = mock<InvoiceRepository>(relaxed = true)
     val apiKeyRepository = mock<ApiKeyRepository>(relaxed = true)
+    val debiConnectionRepository = mock<DebiConnectionRepository>(relaxed = true)
+    val debiClient = mock<DebiClient>()
 
     inline fun <reified T: Any> create() = registry.create(T::class)
 
@@ -63,6 +67,10 @@ abstract class BaseMocks {
     apiKeyRepository.apply {
       every { byKey(any()) } returns null
       every { byKey(apiKey.key) } returns apiKey
+    }
+
+    debiConnectionRepository.apply {
+      every { current() } returns null
     }
 
     projectRepository.apply {
