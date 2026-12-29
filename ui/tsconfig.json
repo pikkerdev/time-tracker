@@ -1,13 +1,14 @@
 {
   "extends": "@tsconfig/svelte/tsconfig.json",
   "include": ["src", "i18n"],
+  "contentMappers": [{"package": "@sveltejs/ts-content-mapper"}],
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
-      "src/*": ["./src/*"]
+      "src/*": ["./src/*"],
+      "i18n": ["./i18n"]
     },
     "target": "esnext",
-    "types": ["vite/client", "src/globals", "./src/extensions/ArrayExtensions", "./src/extensions/StringExtensions", "vitest/globals"],
+    "types": ["vite/client", "./src/globals", "./src/extensions/ArrayExtensions", "./src/extensions/StringExtensions", "vitest/globals"],
     "noEmit": true,
     "useDefineForClassFields": true,
     "resolveJsonModule": true,

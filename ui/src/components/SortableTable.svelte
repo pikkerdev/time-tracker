@@ -16,6 +16,7 @@
   export let sortedBy: Field = undefined, asc = 1
   export let renderMax = 100
 
+  $: visibleItems = items?.slice(0, renderMax) ?? []
   $: fields = columns.map(c => c instanceof Array ? c[1] ?? c[0] : c) as Field[]
   $: columnLabels = columns.map(c => c instanceof Array ? c[0] : c) as (string|undefined)[]
   $: if (rightAlignFrom) rightAlign = columnLabels.slice(fields.indexOf(rightAlignFrom))
@@ -82,8 +83,8 @@
           <td colspan={columns.length} class="empty">{t.general.noItems}</td>
         </tr>
       {:else}
-        {#each items.slice(0, renderMax) as item, i (item as any['id'] ?? i)}
-          <slot {item} {i}>
+        {#each visibleItems as item, i (item as any['id'] ?? i)}
+          <slot {item}>
             <tr>
               {#each fields as f, fi}
                 <td class:text-right={rightAlignIndices.has(fi)}>{get(item, f)}</td>

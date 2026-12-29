@@ -8,6 +8,8 @@ import e2e.E2eAuthRoutes
 import invoices.InvoiceRoutes
 import klite.*
 import klite.annotations.annotated
+import klite.email.FakeEmailSender
+import klite.email.SmtpEmailSender
 import klite.http.httpClient
 import klite.jdbc.RequestTransactionHandler
 import klite.json.JsonBody
@@ -15,14 +17,11 @@ import klite.oauth.AuthRoutes
 import klite.oauth.GoogleOAuthClient
 import klite.oauth.OAuthRoutes
 import klite.oauth.OAuthUserProvider
-import klite.smtp.FakeEmailSender
-import klite.smtp.SmtpEmailSender
 import projects.ProjectRoutes
 import timeentries.TimeEntryRoutes
 import users.UserRoutes
 import java.nio.file.Path
 import kotlin.io.path.exists
-import kotlin.reflect.full.primaryConstructor
 import kotlin.time.Duration.Companion.days
 
 fun main() {
@@ -30,7 +29,7 @@ fun main() {
 
   Server(
     sessionStore = CookieSessionStore(cookie = Cookie("S", "", httpOnly = true, secure = Config.isProd, maxAge = 365.days)),
-    httpExchangeCreator = XForwardedHttpExchange::class.primaryConstructor!!
+    httpExchangeCreator = ::XForwardedHttpExchange
   ).apply {
     initDB()
 

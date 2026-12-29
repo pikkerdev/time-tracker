@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.io.ByteArrayOutputStream
 
 plugins {
-  kotlin("jvm") version "2.4.0"
+  kotlin("jvm") version "2.5.0"
 }
 
 repositories {
@@ -11,23 +11,23 @@ repositories {
 }
 
 dependencies {
-  fun klite(module: String) = "com.github.keksworks.klite:klite-$module:2.0.0"
+  fun klite(module: String) = "com.github.keksworks.klite:klite-$module:2.2.0"
   implementation(klite("server"))
   implementation(klite("json"))
   implementation(klite("i18n"))
   implementation(klite("jdbc"))
   implementation(klite("slf4j"))
   implementation(klite("oauth"))
-  implementation(klite("smtp"))
-  implementation("org.postgresql:postgresql:42.7.13")
+  implementation(klite("email"))
+  implementation("org.postgresql:postgresql:42.7.15")
 
   testImplementation(klite("jdbc-test"))
-  testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
-  testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.0.3")
-  testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
-  testImplementation("ch.tutteli.atrium:atrium-fluent:1.3.0-alpha-2")
-  testImplementation("io.mockk:mockk:1.14.11")
-  testImplementation("com.codeborne:selenide:7.18.1")
+  testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+  testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
+  testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
+  testImplementation("ch.tutteli.atrium:atrium-fluent:1.3.0")
+  testImplementation("io.mockk:mockk:1.14.13")
+  testImplementation("com.codeborne:selenide:7.19.4")
 }
 
 java {
@@ -79,6 +79,7 @@ tasks.check {
 
 tasks.withType<KotlinCompile> {
   compilerOptions {
+    freeCompilerArgs.add("-Xcompanion-blocks")
     if (System.getProperty("user.name") != "root") finalizedBy("types.ts")
   }
 }

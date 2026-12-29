@@ -1,14 +1,11 @@
 package email
 
 import klite.html.unaryPlus
-import klite.i18n.Lang.translate
 import org.intellij.lang.annotations.Language
 import java.net.URI
 
 class EmailContent(lang: String, labelKey: String, substitutions: Map<String, String> = emptyMap(), actionUrl: URI? = null):
-  klite.smtp.EmailContent(lang, labelKey, substitutions, actionUrl) {
-  override val body get() = translate(lang, "emails.$labelKey.bodyHtml", substitutions)
-
+  klite.email.EmailContent(lang, labelKey, substitutions, actionUrl) {
   @Language("html")
   override fun contentHtml() = """
 <div role="article" aria-roledescription="email" lang="$lang" style="background-color: rgb(243, 244, 246); padding: 1em">
@@ -16,10 +13,10 @@ class EmailContent(lang: String, labelKey: String, substitutions: Map<String, St
     <tr>
       <td style="padding: 2em; background: white; color: rgb(17, 24, 39)">
         <h1 style="margin: 1em 0; font-size: 1.625em; line-height: 1.25; font-weight: bold">${+subject}</h1>
-        <div style="margin-bottom: 1em; white-space: pre-line">$body</div>
+        <div style="margin-bottom: 1em; white-space: pre-line">$bodyHtml</div>
         ${actionUrl?.let {"""
           <a href="$it" style="background: rgb(17, 24, 39); font-weight: bold; text-decoration: none; text-align: center; padding: 1em 2em; color: white; border-radius: 4px; margin-bottom: 1em; display: block">
-            $actionLabel
+            ${+(actionLabel ?: subject)}
           </a>
         """} ?: ""}
       </td>

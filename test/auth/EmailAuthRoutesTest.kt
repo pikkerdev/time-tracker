@@ -12,7 +12,7 @@ import klite.Email
 import klite.HttpExchange
 import klite.NotFoundException
 import klite.Session
-import klite.smtp.EmailSender
+import klite.email.EmailSender
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import users.User

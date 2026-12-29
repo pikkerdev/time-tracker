@@ -5,10 +5,10 @@ import klite.Email
 import klite.HttpExchange
 import klite.NotFoundException
 import klite.annotations.POST
+import klite.email.EmailSender
 import klite.i18n.lang
 import klite.jdbc.nowSec
 import klite.oauth.initSession
-import klite.smtp.EmailSender
 import users.User
 import users.UserRepository
 

@@ -4,7 +4,7 @@ import db.Entity
 import db.Id
 import invoices.InvoiceId
 import klite.Decimal
-import klite.Decimal.Companion.ZERO
+import klite.Decimal.ZERO
 import projects.Project
 import projects.ProjectMember.Role
 import projects.ProjectMember.Role.DEVELOPER

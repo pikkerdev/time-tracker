@@ -1,61 +1,61 @@
 export type Entity<T extends Entity<T>> = {id: Id<T>}
 
 // class auth.EmailCodeRequest
-export interface EmailCodeRequest {code: string; email: Email}
+export interface EmailCodeRequest {email: Email; code: string}
 // class auth.EmailRequest
 export interface EmailRequest {email: Email}
-// class customers.Customer
-export interface Customer {businessRegistryCode?: string; id: Id<Customer>; invoiceEmail?: Email; legalAddress?: string; legalName?: string; name: string; phone?: Phone; status: Status; updatedAt?: Instant; vatId?: string}
 // class db.Status
 export enum Status {ACTIVE = 'ACTIVE', DELETED = 'DELETED'}
+// class customers.Customer
+export interface Customer {name: string; legalName?: string; businessRegistryCode?: string; legalAddress?: string; vatId?: string; invoiceEmail?: Email; phone?: Phone; status: Status; updatedAt?: Instant; id: Id<Customer>}
 // class invoices.Invoice$Status
 export enum InvoiceStatus {CREATED = 'CREATED', SENT = 'SENT', PAID = 'PAID'}
-// class invoices.Invoice
-export interface Invoice {date: LocalDate; description: string; dueDate: LocalDate; fixedPrice: boolean; id: InvoiceId; paidAmount: number; projectId: Id<Project>; revenueMonth: LocalDate; rows: Array<InvoiceRow>; status: InvoiceStatus; title: string; updatedAt?: Instant}
-// class invoices.InvoiceCreateRequest
-export interface InvoiceCreateRequest {date: LocalDate; description: string; dueDate: LocalDate; fixedPrice: boolean; revenueMonth: LocalDate; rows: Array<InvoiceRow>; timeEntryIds: Array<Id<TimeEntry>>; title: string}
-// class invoices.InvoiceDetails
-export interface InvoiceDetails {creator: User; customer: Customer; invoice: Invoice; projectName: string; vat: number}
 // class invoices.InvoiceId
 export type InvoiceId = number
+// class projects.ProjectMember$Role
+export enum ProjectMemberRole {DEVELOPER = 'DEVELOPER', ARCHITECT = 'ARCHITECT', INTERN = 'INTERN', CUSTOMER = 'CUSTOMER'}
+// class projects.Project
+export interface Project {customerId: Id<Customer>; name: string; description?: string; hourlyRates: Partial<Record<ProjectMemberRole, number>>; currency: string; budget: number; spent: number; storyTrackerId?: number; activities: Array<string>; updatedAt?: Instant; status: Status; color: string; customerName?: string; id: Id<Project>}
 // class invoices.InvoiceRow$Type
 export enum InvoiceRowType {CUSTOM = 'CUSTOM', TIMEENTRY = 'TIMEENTRY'}
 // class invoices.InvoiceRow
-export interface InvoiceRow {amount: number; description: string; hours?: number; rate?: number; type: InvoiceRowType}
+export interface InvoiceRow {description: string; amount: number; hours?: number; rate?: number; type: InvoiceRowType}
+// class invoices.Invoice
+export interface Invoice {id: InvoiceId; projectId: Id<Project>; date: LocalDate; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean; status: InvoiceStatus; paidAmount: number; updatedAt?: Instant}
+// class users.AuthRole
+export enum AuthRole {ADMIN = 'ADMIN', INTERNAL = 'INTERNAL', EXTERNAL = 'EXTERNAL', CUSTOMER = 'CUSTOMER'}
+// class users.User
+export interface User {firstName: string; lastName: string; email: Email; authRole: AuthRole; avatarUrl?: URI; createdAt: Instant; updatedAt?: Instant; phone?: Phone; id: Id<User>; isInternal: boolean; isAdmin: boolean; isCustomer: boolean; isExternal: boolean; name: string}
+// class timeentries.TimeEntry
+export interface TimeEntry {projectId: Id<Project>; userId: Id<User>; invoiceId?: InvoiceId; date: LocalDate; hours: number; hourlyRate: number; role: ProjectMemberRole; storyIds: Array<string>; description?: string; activity: string; id: Id<TimeEntry>}
+// class invoices.InvoiceCreateRequest
+export interface InvoiceCreateRequest {date: LocalDate; timeEntryIds: Array<Id<TimeEntry>>; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean}
+// class invoices.InvoiceDetails
+export interface InvoiceDetails {invoice: Invoice; customer: Customer; creator: User; projectName: string; vat: number}
 // class invoices.InvoiceUpdateRequest
-export interface InvoiceUpdateRequest {date: LocalDate; description: string; dueDate: LocalDate; id: InvoiceId; revenueMonth: LocalDate; rows: Array<InvoiceRow>; title: string}
+export interface InvoiceUpdateRequest {id: InvoiceId; date: LocalDate; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>}
 // class invoices.InvoiceView
-export interface InvoiceView {creatorName: string; customerName: string; invoice: Invoice; projectName: string; vat: number}
+export interface InvoiceView {invoice: Invoice; creatorName: string; customerName: string; projectName: string; vat: number}
 // class invoices.InvoiceWithIds
-export interface InvoiceWithIds {creatorId: Id<User>; customerId: Id<Customer>; invoice: Invoice}
+export interface InvoiceWithIds {invoice: Invoice; customerId: Id<Customer>; creatorId: Id<User>}
 // class locations.CountryCode
 export type CountryCode = string
 // class locations.CountryConfig
 export interface CountryConfig {phoneAreaCode: string}
 // class projects.MonthlyStats
-export interface MonthlyStats {billedHours: number; billedRevenue: number; unbilledHours: number; unbilledRevenue: number; workValue: number}
-// class projects.Project
-export interface Project {activities: Array<string>; budget: number; color: string; currency: string; customerId: Id<Customer>; customerName?: string; description?: string; hourlyRates: Partial<Record<ProjectMemberRole, number>>; id: Id<Project>; name: string; spent: number; status: Status; storyTrackerId?: number; updatedAt?: Instant}
-// class projects.ProjectMember$Role
-export enum ProjectMemberRole {DEVELOPER = 'DEVELOPER', ARCHITECT = 'ARCHITECT', INTERN = 'INTERN', CUSTOMER = 'CUSTOMER'}
+export interface MonthlyStats {billedHours: number; unbilledHours: number; billedRevenue: number; unbilledRevenue: number; workValue: number}
 // class projects.ProjectMember
-export interface ProjectMember {createdAt: Instant; id: Id<ProjectMember>; projectId: Id<Project>; role: ProjectMemberRole; status: Status; updatedAt?: Instant; userId: Id<User>}
+export interface ProjectMember {projectId: Id<Project>; userId: Id<User>; role: ProjectMemberRole; updatedAt?: Instant; createdAt: Instant; status: Status; id: Id<ProjectMember>}
 // class projects.ProjectMemberRequest
 export interface ProjectMemberRequest {email: Email; firstName?: string; lastName?: string; role: ProjectMemberRole}
 // class projects.ProjectMemberUser
 export interface ProjectMemberUser {member: ProjectMember; user: User}
 // class projects.ProjectView
 export interface ProjectView {project: Project; stats: Record<LocalDate, MonthlyStats>}
-// class timeentries.TimeEntry
-export interface TimeEntry {activity: string; date: LocalDate; description?: string; hourlyRate: number; hours: number; id: Id<TimeEntry>; invoiceId?: InvoiceId; projectId: Id<Project>; role: ProjectMemberRole; storyIds: Array<string>; userId: Id<User>}
 // class timeentries.TimeEntryView
-export interface TimeEntryView {customerName: string; entry: TimeEntry; projectName: string; userName: string}
+export interface TimeEntryView {entry: TimeEntry; customerName: string; projectName: string; userName: string}
 // class timeentries.UpdateHourlyRatesRequest
 export interface UpdateHourlyRatesRequest {rate: number; timeEntryIds: Array<Id<TimeEntry>>}
-// class users.AuthRole
-export enum AuthRole {ADMIN = 'ADMIN', INTERNAL = 'INTERNAL', EXTERNAL = 'EXTERNAL', CUSTOMER = 'CUSTOMER'}
-// class users.User
-export interface User {authRole: AuthRole; avatarUrl?: URI; createdAt: Instant; email: Email; firstName: string; id: Id<User>; isAdmin: boolean; isCustomer: boolean; isExternal: boolean; isInternal: boolean; lastName: string; name: string; phone?: Phone; updatedAt?: Instant}
 
 // klite.Id
 export type Id<T> = string & {_of?: T}
