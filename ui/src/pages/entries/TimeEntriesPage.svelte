@@ -3,6 +3,7 @@
   import {type Id, type Project, type TimeEntryView, type User} from 'src/api/types'
   import api from 'src/api/api'
   import {formatAmount, formatHours, replaceValues, t, today, toISODate} from 'i18n'
+  import DebiNotices from 'src/pages/entries/DebiNotices.svelte'
   import TimeEntryTable from 'src/pages/entries/TimeEntryTable.svelte'
   import {user} from 'src/stores/auth'
   import MonthSelectField from 'src/forms/MonthSelectField.svelte'
@@ -24,6 +25,7 @@
   let createInvoice = false
   let editEntries = false
   let selectEntries = false
+  let debiNotices: DebiNotices | undefined
 
   async function loadEntries(from: string, to: string, projectId: Id<Project>, userId: Id<User>) {
     const params = new URLSearchParams({from, to})
@@ -39,7 +41,7 @@
 
   async function onInvoiced() {
     selectEntries = false
-    await loadEntries(from, to, projectId, userId)
+    await Promise.all([loadEntries(from, to, projectId, userId), debiNotices?.load()])
   }
 
   $: if (from && to) loadEntries(from, to, projectId, userId)
@@ -86,6 +88,10 @@
       </div>
     {/if}
   </svelte:fragment>
+
+  {#if $user.isAdmin}
+    <DebiNotices bind:this={debiNotices} onChanged={() => from && to && loadEntries(from, to, projectId, userId)}/>
+  {/if}
 
   <TimeEntryTable bind:selectedEntryIds {selectEntries} {timeEntries} onSaved={() => from && to && loadEntries(from, to, projectId, userId)}/>
 

@@ -34,4 +34,4 @@ data class TimeEntryView(
   val invoice: InvoiceRef? = null
 )
 
-data class InvoiceRef(val number: String, val status: Invoice.Status, val debiId: String? = null)
+data class InvoiceRef(val number: String?, val status: Invoice.Status, val debiId: String? = null, val debiState: Invoice.DebiState? = null)

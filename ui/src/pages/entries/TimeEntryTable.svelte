@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type {Id, TimeEntry, TimeEntryView} from 'src/api/types'
+  import {type Id, InvoiceDebiState, InvoiceStatus, type TimeEntry, type TimeEntryView} from 'src/api/types'
   import {formatAmount, formatDate, formatHours, t} from 'i18n'
   import SortableTable from 'src/components/SortableTable.svelte'
   import TimeEntryForm from 'src/pages/entries/TimeEntryForm.svelte'
@@ -10,7 +10,7 @@
   import {showToast} from 'src/stores/toasts'
   import {user} from 'src/stores/auth'
   import {debi, debiInvoicesUrl} from 'src/stores/debi'
-  import {statusLabels, statusTones} from 'src/pages/invoices/invoiceUtils'
+  import {debiStateLabels, debiStateTones, statusLabels, statusTones} from 'src/pages/invoices/invoiceUtils'
 
   export let timeEntries: TimeEntryView[]
   export let onSaved: () => void = () => {}
@@ -28,7 +28,10 @@
     }
   }
 
-  $: invoiceUrl = (e: TimeEntryView) => e.invoice?.debiId && $debi ? debiInvoicesUrl($debi, e.invoice.debiId) : `/invoices/${e.entry.invoiceId}`
+  $: invoiceUrl = (e: TimeEntryView) => {
+    if (e.invoice?.debiId && $debi) return debiInvoicesUrl($debi, e.invoice.debiId)
+    return e.invoice?.debiState ? undefined : `/invoices/${e.entry.invoiceId}`
+  }
 
   function toggleEntry(entryId: string) {
     selectedEntryIds = selectedEntryIds.includes(entryId)
@@ -79,8 +82,12 @@
           {#if $user.isAdmin}
             <a href={invoiceUrl(e)} target="_blank" title={t.invoices.preview}>
               {#if e.invoice}
-                <Badge tone={statusTones[e.invoice.status]}>{statusLabels[e.invoice.status]}</Badge>
-                <div class="mt-0.5 text-xs text-stone-500">#{e.invoice.number}</div>
+                {#if e.invoice.debiState && (e.invoice.debiState != InvoiceDebiState.CREATED || e.invoice.status == InvoiceStatus.CREATED)}
+                  <Badge tone={debiStateTones[e.invoice.debiState]}>{debiStateLabels[e.invoice.debiState]}</Badge>
+                {:else}
+                  <Badge tone={statusTones[e.invoice.status]}>{statusLabels[e.invoice.status]}</Badge>
+                {/if}
+                {#if e.invoice.number}<div class="mt-0.5 text-xs text-stone-500">#{e.invoice.number}</div>{/if}
               {:else}
                 <Badge class="hover:bg-stone-200">#{e.entry.invoiceId}</Badge>
               {/if}

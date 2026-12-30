@@ -7,7 +7,7 @@
   import FormField from 'src/forms/FormField.svelte'
   import Form from 'src/forms/Form.svelte'
   import Icon from 'src/icons/Icon.svelte'
-  import {debi, debiInvoicesUrl} from 'src/stores/debi'
+  import {debi, debiInvoicesUrl, showDebiResult} from 'src/stores/debi'
   import {navigate} from '@keksworks/svelte-tiny-router'
   import InvoiceRowField from 'src/pages/invoices/invoice/InvoiceRowField.svelte'
   import MonthSelectField from 'src/forms/MonthSelectField.svelte'
@@ -31,7 +31,6 @@
 
   let fixedPrice = false
   let created: Invoice | undefined
-  const debiKey = crypto.randomUUID?.()
 
   $: isEdit = !!invoice
   $: inDebi = !isEdit && $debi?.enabled
@@ -41,7 +40,7 @@
       showToast(t.invoices.dueDateBeforeDate, {type: ToastType.ERROR})
       return
     }
-    if (!invoice && fixedPrice && !(req.rows ?? []).some(row => row.amount > 0)) {
+    if (!invoice && !inDebi && fixedPrice && !(req.rows ?? []).some(row => row.amount > 0)) {
       showToast(t.invoices.fixedPriceAmountRequired, {type: ToastType.ERROR})
       return
     }
@@ -59,13 +58,14 @@
       show = false
       onSaved(saved)
     } else {
-      const saved = await api.post<Invoice>('invoices', {...req, fixedPrice, title: req.title.replaceAll(' ', '_'), ...(inDebi && {debiKey})})
+      const saved = await api.post<Invoice>('invoices', {...req, fixedPrice, title: req.title.replaceAll(' ', '_')})
       onSaved(saved)
       if (saved.debiId) {
         created = saved
         return
       }
       show = false
+      if (saved.debiState) return showDebiResult(saved)
       navigate('/invoices')
     }
     showToast(t.general.saved)
@@ -93,11 +93,11 @@
       <div class="rounded-lg border border-stone-200 bg-stone-50 px-4 py-3">
         <CheckboxField label={t.invoices.fixedPrice} bind:checked={fixedPrice}/>
         {#if fixedPrice}
-          <p class="mt-1.5 pl-6 text-[13px] text-stone-500">{t.invoices.fixedPriceHelp}</p>
+          <p class="mt-1.5 pl-6 text-[13px] text-stone-500">{inDebi ? t.debi.fixedPriceHelp : t.invoices.fixedPriceHelp}</p>
         {/if}
       </div>
     {/if}
-    <InvoiceRowField bind:rows={req.rows} label={t.invoices.customRows}/>
+    {#if !inDebi}<InvoiceRowField bind:rows={req.rows} label={t.invoices.customRows}/>{/if}
     <div class="form-actions">
       <Button class="primary" label={isEdit ? t.invoices.save : inDebi ? t.debi.create : t.invoices.create} type="submit"/>
     </div>

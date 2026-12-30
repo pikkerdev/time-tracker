@@ -40,7 +40,8 @@ class ProjectRoutes(
           unbilledHours = (time?.unbilledHours ?: 0.d) + (invoice?.unbilledHours ?: 0.d),
           billedRevenue = (time?.billedRevenue ?: 0.d) + (invoice?.billedRevenue ?: 0.d),
           unbilledRevenue = (time?.unbilledRevenue ?: 0.d) + (invoice?.unbilledRevenue ?: 0.d),
-          workValue = (time?.workValue ?: 0.d) + (invoice?.workValue ?: 0.d)
+          workValue = (time?.workValue ?: 0.d) + (invoice?.workValue ?: 0.d),
+          unpaidRevenue = invoice?.unpaidRevenue?.takeIf { user.isAdmin } ?: 0.d
         )
       }
 

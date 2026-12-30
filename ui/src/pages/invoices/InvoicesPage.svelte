@@ -162,7 +162,9 @@
           <Dropdown title={t.general.more} triggerClass="btn ghost sm icon-only">
             <Icon name="ellipsis"/>
             <svelte:fragment slot="open">
-              <button class="menu-item" onclick={() => invoiceToEdit = structuredClone(i.invoice)}><Icon name="pencil"/>{t.general.edit}</button>
+              {#if !$debi?.enabled}
+                <button class="menu-item" onclick={() => invoiceToEdit = structuredClone(i.invoice)}><Icon name="pencil"/>{t.general.edit}</button>
+              {/if}
               {#if i.invoice.status !== InvoiceStatus.PAID}
                 <button class="menu-item" onclick={() => openPayment(i)}><Icon name="credit-card"/>{t.invoices.registerPayment}</button>
               {/if}

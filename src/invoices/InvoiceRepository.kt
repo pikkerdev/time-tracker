@@ -1,6 +1,10 @@
 package invoices
 
+import app.vatRate
 import db.Id
+import invoices.Invoice.DebiState.CREDITED
+import invoices.Invoice.DebiState.QUEUED
+import invoices.Invoice.DebiState.REFUSED
 import invoices.Invoice.Status
 import klite.Decimal
 import klite.jdbc.*
@@ -15,6 +19,11 @@ class InvoiceRepository(db: DataSource): BaseCrudRepository<Invoice, InvoiceId>(
   private val viewFrom = "$table join projects p on projectId = p.id join users u on createdBy = u.id join customers c on p.customerid = c.id"
   private val withCustomer = "$table i join projects p on i.projectId = p.id join users u on i.createdBy = u.id join customers c on p.customerid = c.id"
   override val defaultOrder = "order by invoices.id desc"
+
+  companion object {
+    const val withoutPrice = "(invoices.fixedPrice and invoices.debiKey is not null and invoices.status <> 'PAID' and coalesce(invoices.debiBilled, 0) = 0)"
+    const val notBilled = "(invoiceId is null or exists (select from invoices where invoices.id = invoiceId and $withoutPrice))"
+  }
 
   fun nextId(date: LocalDate) = InvoiceId(
     date.year * 1000000L + date.monthValue * 10000L + date.dayOfMonth * 100L +
@@ -31,6 +40,10 @@ class InvoiceRepository(db: DataSource): BaseCrudRepository<Invoice, InvoiceId>(
       Invoice::projectId eq projectId,
       if (!showPaid) "invoices.status" neq Status.PAID else null
     ) + (Invoice::debiKey to null), suffix = defaultOrder) { viewMapper() }
+
+  fun listDebiAttention() = db.select(viewFrom, Invoice::debiState to listOf(QUEUED, REFUSED, CREDITED), suffix = defaultOrder) { viewMapper() }
+
+  fun lock(id: InvoiceId): Invoice = db.select(table, Invoice::id eq id, suffix = "for update") { mapper() }.first()
 
   private fun ResultSet.viewMapper() =
     InvoiceView(
@@ -67,8 +80,13 @@ class InvoiceRepository(db: DataSource): BaseCrudRepository<Invoice, InvoiceId>(
     db.query(
       """select
       coalesce($table.revenueMonth, date_trunc('month', $table.date)::date) as month,
-      coalesce(sum(case when $table.fixedPrice then coalesce(entry.hours, 0) else invoiceRow.hours end), 0) as billedHours,
-      coalesce(sum(invoiceRow.total), 0) as billedRevenue
+      coalesce(sum(case when $withoutPrice then 0 when $table.fixedPrice then coalesce(entry.hours, 0) else invoiceRow.hours end), 0) as billedHours,
+      coalesce(sum(coalesce($table.debiBilled, invoiceRow.total)), 0) as billedRevenue,
+      coalesce(sum(case
+        when $table.status = 'PAID' then 0
+        when $table.debiKey is not null then coalesce($table.debiUnpaid, invoiceRow.total)
+        else least($table.debiUnpaid, invoiceRow.total - coalesce(round(invoiceRow.total * $table.paidAmount / nullif(invoiceRow.total + invoiceRow.taxable * $vatRate, 0), 2), 0))
+      end), 0) as unpaidRevenue
       from $table
       left join lateral (
         select sum(hours) as hours from time_entry where time_entry.invoiceId = $table.id
@@ -76,7 +94,8 @@ class InvoiceRepository(db: DataSource): BaseCrudRepository<Invoice, InvoiceId>(
       left join lateral (
         select
           coalesce(sum((r->>'hours')::numeric), 0) as hours,
-          coalesce(sum((r->>'amount')::numeric), 0) as total
+          coalesce(sum((r->>'amount')::numeric), 0) as total,
+          coalesce(sum((r->>'amount')::numeric) filter (where r->>'type' is distinct from 'LATE_FEE'), 0) as taxable
         from jsonb_array_elements($table.rows) r
       ) invoiceRow on true""".trimIndent(),
       Invoice::projectId eq projectId,
@@ -87,7 +106,8 @@ class InvoiceRepository(db: DataSource): BaseCrudRepository<Invoice, InvoiceId>(
         unbilledHours = Decimal("0"),
         billedRevenue = Decimal(getString("billedRevenue")),
         unbilledRevenue = Decimal("0"),
-        workValue = Decimal("0")
+        workValue = Decimal("0"),
+        unpaidRevenue = Decimal(getString("unpaidRevenue"))
       )
     }.toMap()
 }

@@ -1,8 +1,17 @@
 import {t} from 'i18n'
-import {InvoiceRowType, InvoiceStatus, type InvoiceView} from 'src/api/types'
+import {InvoiceDebiState, InvoiceRowType, InvoiceStatus, type InvoiceView} from 'src/api/types'
 
 export const statusLabels = {[InvoiceStatus.CREATED]: t.invoices.created, [InvoiceStatus.SENT]: t.invoices.sent, [InvoiceStatus.PAID]: t.invoices.paid}
 export const statusTones = {[InvoiceStatus.CREATED]: 'neutral', [InvoiceStatus.SENT]: 'info', [InvoiceStatus.PAID]: 'success'} as const
+
+export const debiStateLabels = {
+  [InvoiceDebiState.QUEUED]: t.debi.states.queued, [InvoiceDebiState.REFUSED]: t.debi.states.refused, [InvoiceDebiState.CREATED]: t.debi.states.created,
+  [InvoiceDebiState.CREDITED]: t.debi.states.credited, [InvoiceDebiState.KEPT]: t.debi.states.credited
+}
+export const debiStateTones = {
+  [InvoiceDebiState.QUEUED]: 'warning', [InvoiceDebiState.REFUSED]: 'danger', [InvoiceDebiState.CREATED]: 'info',
+  [InvoiceDebiState.CREDITED]: 'warning', [InvoiceDebiState.KEPT]: 'neutral'
+} as const
 
 type InvoiceWithVat = Pick<InvoiceView, 'invoice' | 'vat'>
 

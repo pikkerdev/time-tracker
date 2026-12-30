@@ -78,10 +78,12 @@
       <p class="-mt-2 mb-6 max-w-3xl text-[15px] whitespace-pre-line text-stone-600">{project.description}</p>
     {/if}
 
-    <div class="stats grid-cols-2 md:grid-cols-4">
+    <div class="stats grid-cols-2 md:grid-cols-3">
       <Stat label={t.projects.totalHours} value={formatHours(totals.totalHours)} hint="{t.projects.unbilledHours}: {formatHours(totals.unbilledHours)}"/>
-      <Stat label={t.projects.workValue} value={money(totals.workValue)} hint="{t.projects.unbilledWorkValue}: {money(totals.unbilledWorkValue)}"/>
+      <Stat label={t.projects.workValue} value={money(totals.workValue)}/>
+      <Stat label={t.projects.unbilledWorkValue} value={money(totals.unbilledWorkValue)}/>
       <Stat label={t.projects.revenue} value={money(totals.revenue)} hint="{t.projects.profit}: {money(totals.profit)}"/>
+      {#if $user.isAdmin}<Stat label={t.invoices.unpaid} value={money(totals.unpaidRevenue)}/>{/if}
       <Stat label={t.projects.budgetRemaining} value={project.budget ? money(budgetRemaining) : '–'} tone={isOverBudget(project) ? 'danger' : ''}
             hint={project.budget ? `${t.projects.budget}: ${money(project.budget)}` : ''}>
         {#if project.budget}

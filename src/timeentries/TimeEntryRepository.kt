@@ -3,6 +3,7 @@ package timeentries
 import db.CrudRepository
 import db.Id
 import db.Status.ACTIVE
+import invoices.InvoiceRepository.Companion.notBilled
 import invoices.Invoice
 import invoices.InvoiceId
 import invoices.InvoiceRow
@@ -21,7 +22,7 @@ import javax.sql.DataSource
 class TimeEntryRepository(db: DataSource): CrudRepository<TimeEntry>(db, "time_entry") {
   private val viewFrom =
     "$table join projects p on projectId = p.id join users u on userId = u.id join customers c on p.customerId = c.id " +
-      "left join lateral (select coalesce(debiNumber, id::text) invoiceNumber, status invoiceStatus, debiId from invoices where id = $table.invoiceId) i on true"
+      "left join lateral (select coalesce(debiNumber, case when debiKey is null then id::text end) invoiceNumber, status invoiceStatus, debiId, debiState from invoices where id = $table.invoiceId) i on true"
 
   override val defaultOrder = "order by date desc, $table.id desc"
 
@@ -50,7 +51,9 @@ class TimeEntryRepository(db: DataSource): CrudRepository<TimeEntry>(db, "time_e
       getString("c.name"),
       getString("p.name"),
       getString("u.firstName") + " " + getString("u.lastName"),
-      getString("invoiceNumber")?.let { InvoiceRef(it, Invoice.Status.valueOf(getString("invoiceStatus")), getString("debiId")) }
+      getString("invoiceStatus")?.let { status ->
+        InvoiceRef(getString("invoiceNumber"), Invoice.Status.valueOf(status), getString("debiId"), getString("debiState")?.let { Invoice.DebiState.valueOf(it) })
+      }
     )
 
   fun listViewForCustomer(
@@ -115,8 +118,8 @@ class TimeEntryRepository(db: DataSource): CrudRepository<TimeEntry>(db, "time_e
     db.query(
       """select
       date_trunc('month', date)::date as month,
-      coalesce(sum(case when invoiceId is null then hours else 0 end), 0) as unbilledHours,
-      coalesce(sum(case when invoiceId is null then hours * hourlyRate else 0 end), 0) as unbilledRevenue,
+      coalesce(sum(case when $notBilled then hours else 0 end), 0) as unbilledHours,
+      coalesce(sum(case when $notBilled then hours * hourlyRate else 0 end), 0) as unbilledRevenue,
       coalesce(sum(hours * hourlyRate), 0) as workValue
       from $table""".trimIndent(),
       TimeEntry::projectId eq projectId,

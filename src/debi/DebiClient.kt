@@ -3,6 +3,7 @@ package debi
 import klite.StatusCode.BadRequest
 import klite.StatusCodeException
 import klite.Decimal
+import klite.d
 import klite.http.HttpException
 import klite.json.JsonHttpClient
 import klite.json.JsonMapper
@@ -25,9 +26,7 @@ data class DebiCustomer(
   val email: String? = null
 )
 
-data class DebiInvoiceLine(val description: String, val quantity: Decimal, val unitPrice: Decimal, val type: Type = Type.SERVICE) {
-  enum class Type { SERVICE, LATE_FEE }
-}
+data class DebiInvoiceLine(val description: String, val quantity: Decimal, val unitPrice: Decimal)
 
 data class DebiInvoiceRequest(
   val externalId: String,
@@ -47,19 +46,23 @@ data class DebiInvoice(
   val externalId: String? = null,
   val number: String,
   val status: Status,
-  val issueDate: LocalDate,
-  val dueDate: LocalDate? = null,
   val netAmount: Decimal,
   val grossAmount: Decimal,
-  val openAmount: Decimal
+  val openAmount: Decimal,
+  val creditedNetAmount: Decimal = 0.d,
+  val creditedGrossAmount: Decimal = 0.d
 ) {
+  val billed get() = netAmount - creditedNetAmount
+  val unpaid get() = (grossAmount - creditedGrossAmount).let { if (it <= 0.d || openAmount <= 0.d) 0.d else billed * openAmount / it }
+
   enum class Status { DRAFT, CONFIRMED, SENT, PARTLY_PAID, PAID, CREDITED }
 }
 
-class DebiException(message: String, cause: Exception): StatusCodeException(BadRequest, message, cause)
+class DebiException(message: String, cause: Exception, val refused: Boolean = false): StatusCodeException(BadRequest, message, cause)
 
 class DebiClient(private val http: HttpClient) {
   private val json = JsonMapper()
+  private val retryable = setOf(401, 403, 404, 408, 429)
 
   fun company(url: String, apiKey: String): DebiCompany = call { client(url, apiKey).get("/connection") }
 
@@ -78,7 +81,7 @@ class DebiClient(private val http: HttpClient) {
       401, 403 -> "debi.errors.unauthorized"
       404 -> "debi.errors.notFound"
       else -> "Debi: " + (runCatching { json.parse<Map<String, Any?>>(e.body)["message"] as? String }.getOrNull() ?: e.statusCode.value)
-    }, e)
+    }, e, refused = e.statusCode.value.let { it in 400..499 && it !in retryable })
   } catch (e: IOException) {
     throw DebiException("debi.errors.unavailable", e)
   }

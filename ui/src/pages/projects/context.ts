@@ -13,6 +13,7 @@ export type ProjectTotals = {
   revenue: number
   unbilledWorkValue: number
   profit: number
+  unpaidRevenue: number
 }
 
 export function projectTotals(stats: Record<LocalDate, MonthlyStats>): ProjectTotals {
@@ -27,6 +28,7 @@ export function projectTotals(stats: Record<LocalDate, MonthlyStats>): ProjectTo
     revenue,
     unbilledWorkValue,
     profit: revenue - (workValue - unbilledWorkValue),
+    unpaidRevenue: values.reduce((sum, item) => sum + item.unpaidRevenue, 0),
   }
 }
 

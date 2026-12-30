@@ -100,15 +100,15 @@
     "overview": "Overview",
     "totalHours": "Total hours",
     "unbilledHours": "Unbilled hours",
-    "workValue": "Work value",
-    "revenue": "Revenue",
-    "unbilledWorkValue": "Unbilled work value",
+    "workValue": "Work done",
+    "revenue": "Billed",
+    "unbilledWorkValue": "Not billed yet",
     "profit": "Profit",
     "totalRevenue": "Total revenue",
     "unbilledRevenue": "Unbilled revenue",
     "color": "Color",
     "monthlyHours": "Monthly hours",
-    "monthlyHoursAndRevenue": "Monthly hours, work value and revenue",
+    "monthlyHoursAndRevenue": "Monthly hours, work done and billed",
     "noProjects": "No projects yet",
     "details": "Details",
     "rate": "Rate"
@@ -238,7 +238,7 @@
   "debi": {
     "title": "Debi",
     "titleOn": "Debi: on",
-    "description": "When turned on, invoices are drafted in Debi instead of TimeTracker. Debi numbers, sends and tracks them, and their status is shown here.",
+    "description": "When turned on, selected times are sent to Debi as draft invoices. Debi numbers, sends and tracks the invoices, and TimeTracker only keeps the times locked.",
     "on": "On",
     "off": "Off",
     "url": "Debi address",
@@ -261,6 +261,21 @@
     "create": "Create in Debi",
     "created": "Draft invoice {number} is now in Debi. Confirm and send it there.",
     "openInvoice": "Open in Debi",
+    "fixedPriceHelp": "The selected hours are sent without a price. Set the price in Debi, and it will be shown as billed on the project page.",
+    "queuedHelp": "Debi has not received this invoice yet. It will be sent again automatically.",
+    "sendAgain": "Send again",
+    "cancelInvoice": "Cancel invoice",
+    "cancelConfirm": "The invoice will not be sent to Debi and its times can be invoiced again. Cancel it?",
+    "timesFreed": "The times can be invoiced again",
+    "billAgainQuestion": "This invoice was credited in Debi. Do you want to bill its times again?",
+    "billAgain": "Bill again",
+    "keepBilled": "Keep as billed",
+    "states": {
+      "queued": "Waiting for Debi",
+      "refused": "Refused by Debi",
+      "created": "In Debi",
+      "credited": "Credited"
+    },
     "errors": {
       "unauthorized": "Debi did not accept the API key",
       "notFound": "This Debi does not support invoices from TimeTracker. Check the address",
@@ -269,7 +284,9 @@
       "url": "The address must start with https://",
       "otherCompany": "The API key belongs to another company than the invoices already in Debi",
       "noAmount": "The invoice has no amount",
-      "editInDebi": "This invoice can only be changed in Debi"
+      "editInDebi": "This invoice can only be changed in Debi",
+      "alreadyInDebi": "Debi already has this invoice. Delete it there",
+      "notCredited": "This invoice is not waiting for an answer"
     }
   },
   "company": {

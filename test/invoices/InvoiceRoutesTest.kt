@@ -1,5 +1,6 @@
 package invoices
 
+import ch.tutteli.atrium.api.fluent.en_GB.notToEqualNull
 import ch.tutteli.atrium.api.fluent.en_GB.toEqual
 import ch.tutteli.atrium.api.fluent.en_GB.toThrow
 import ch.tutteli.atrium.api.verbs.expect
@@ -15,14 +16,18 @@ import db.TestData.invoiceDetails
 import db.TestData.invoiceRow
 import db.TestData.invoiceView
 import db.TestData.invoiceWithIds
+import db.TestData.lateFeeRow
 import db.TestData.project
 import db.TestData.sentToDebi
 import db.TestData.timeEntry
 import db.TestData.timeEntry2
 import db.TestData.user
 import debi.DebiService
+import invoices.Invoice.DebiState.QUEUED
 import invoices.Invoice.Status.*
+import invoices.InvoiceRow.Type.TIMEENTRY
 import io.mockk.every
+import io.mockk.slot
 import io.mockk.verify
 import io.mockk.mockk
 import io.mockk.verifyOrder
@@ -95,25 +100,41 @@ class InvoiceRoutesTest: BaseMocks() {
     }
   }
 
-  @Test fun `create in Debi when it is enabled`() {
-    val timeEntryIds = listOf(timeEntry.id, timeEntry2.id)
+  private fun createInDebi(request: InvoiceCreateRequest, vararg timeRows: InvoiceRow): Invoice {
     val debiService = mockk<DebiService>()
     val routes = InvoiceRoutes(invoiceRepository, customerRepository, projectRepository, timeEntryRepository, userRepository, debiService)
-    val created = invoice.copy(debiKey = "tt-1")
-    val sent = created.copy(debiId = "5h", debiNumber = "20260601000")
-    every { timeEntryRepository.listByIds(timeEntryIds) } returns listOf(timeEntry, timeEntry2)
-    every { customerRepository.get(customer.id) } returns customer
+    val saved = slot<Invoice>()
+    every { timeEntryRepository.listByIds(request.timeEntryIds) } returns listOf(timeEntry, timeEntry2)
+    every { timeEntryRepository.initialRows(request.timeEntryIds) } returns timeRows.toList()
     every { debiService.enabled() } returns debiConnection
-    every { debiService.send(debiConnection, created, customer, project) } returns sent
+    every { invoiceRepository.save(capture(saved)) } returns 1
+    every { debiService.send(invoice.id) } returns sentToDebi
 
-    expect(routes.create(invoiceCreateRequest.copy(debiKey = "tt-1"))).toEqual(sent)
+    expect(routes.create(request)).toEqual(sentToDebi)
 
     verifyOrder {
-      invoiceRepository.save(created)
-      timeEntryRepository.updateInvoiceId(timeEntryIds, invoice.id)
-      debiService.send(debiConnection, created, customer, project)
-      invoiceRepository.save(sent)
+      invoiceRepository.save(saved.captured)
+      timeEntryRepository.updateInvoiceId(request.timeEntryIds, invoice.id)
+      debiService.send(invoice.id)
     }
+    expect(saved.captured.debiKey).notToEqualNull()
+    return saved.captured.copy(debiKey = null)
+  }
+
+  private val timeRow = invoiceRow.copy(type = TIMEENTRY)
+
+  @Test fun `queues only times for Debi when it is enabled`() {
+    expect(createInDebi(invoiceCreateRequest.copy(rows = listOf(lateFeeRow)), timeRow)).toEqual(invoice.copy(rows = listOf(timeRow), debiState = QUEUED))
+  }
+
+  @Test fun `queues fixed price hours for Debi without a price`() {
+    expect(createInDebi(invoiceCreateRequest.copy(rows = emptyList(), fixedPrice = true), timeRow))
+      .toEqual(invoice.copy(rows = listOf(timeRow.copy(amount = 0.d, rate = 0.d)), fixedPrice = true, debiState = QUEUED))
+  }
+
+  @Test fun `does not send times without a rate to Debi`() {
+    expect { createInDebi(invoiceCreateRequest, timeRow.copy(amount = 0.d, rate = 0.d)) }.toThrow<IllegalArgumentException>()
+    verify(exactly = 0) { invoiceRepository.save(any()) }
   }
 
   @Test fun `invoices created in Debi can not be changed here`() {

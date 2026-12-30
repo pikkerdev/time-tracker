@@ -39,6 +39,7 @@ data class MonthlyStats(
   val billedRevenue: Decimal,
   val unbilledRevenue: Decimal,
   val workValue: Decimal,
+  val unpaidRevenue: Decimal = 0.d,
 )
 
 data class ProjectView(

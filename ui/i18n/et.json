@@ -100,15 +100,15 @@
     "overview": "Ülevaade",
     "totalHours": "Tundide koguarv",
     "unbilledHours": "Arveldamata tunnid",
-    "workValue": "Töö väärtus",
-    "revenue": "Käive",
-    "unbilledWorkValue": "Arveldamata töö väärtus",
+    "workValue": "Tehtud töö",
+    "revenue": "Arveldatud",
+    "unbilledWorkValue": "Arveldamata",
     "profit": "Kasum",
     "totalRevenue": "Kogukäive",
     "unbilledRevenue": "Arveldamata käive",
     "color": "Värv",
     "monthlyHours": "Tunnid kuude kaupa",
-    "monthlyHoursAndRevenue": "Tunnid, töö väärtus ja käive kuude kaupa",
+    "monthlyHoursAndRevenue": "Tunnid, tehtud töö ja arveldatud summa kuude kaupa",
     "noProjects": "Projekte veel pole",
     "details": "Detailid",
     "rate": "Hind"
@@ -238,7 +238,7 @@
   "debi": {
     "title": "Debi",
     "titleOn": "Debi: sees",
-    "description": "Kui Debi on sisse lülitatud, luuakse arvete mustandid TimeTrackeri asemel Debis. Debi nummerdab, saadab ja jälgib neid ning nende staatust näeb siin.",
+    "description": "Kui Debi on sisse lülitatud, saadetakse valitud ajad Debisse arve mustandina. Debi nummerdab, saadab ja jälgib arveid, TimeTracker hoiab ainult ajad lukus.",
     "on": "Sees",
     "off": "Väljas",
     "url": "Debi aadress",
@@ -261,6 +261,21 @@
     "create": "Loo Debis",
     "created": "Arve mustand {number} on nüüd Debis. Kinnita ja saada see sealt.",
     "openInvoice": "Ava Debis",
+    "fixedPriceHelp": "Valitud tunnid saadetakse ilma hinnata. Määra hind Debis, siis näed seda projekti lehel arveldatud summas.",
+    "queuedHelp": "Debi ei ole seda arvet veel kätte saanud. See saadetakse automaatselt uuesti.",
+    "sendAgain": "Saada uuesti",
+    "cancelInvoice": "Tühista arve",
+    "cancelConfirm": "Arvet ei saadeta Debisse ja selle ajad saab uuesti arvele panna. Kas tühistada?",
+    "timesFreed": "Ajad saab uuesti arvele panna",
+    "billAgainQuestion": "See arve krediteeriti Debis. Kas soovid selle ajad uuesti arvele panna?",
+    "billAgain": "Pane uuesti arvele",
+    "keepBilled": "Jäta arveldatuks",
+    "states": {
+      "queued": "Ootab Debit",
+      "refused": "Debi keeldus",
+      "created": "Debis",
+      "credited": "Krediteeritud"
+    },
     "errors": {
       "unauthorized": "Debi ei aktsepteerinud API võtit",
       "notFound": "See Debi ei toeta TimeTrackeri arveid. Kontrolli aadressi",
@@ -269,7 +284,9 @@
       "url": "Aadress peab algama https://",
       "otherCompany": "API võti kuulub teisele ettevõttele kui juba Debis olevad arved",
       "noAmount": "Arvel puudub summa",
-      "editInDebi": "Seda arvet saab muuta ainult Debis"
+      "editInDebi": "Seda arvet saab muuta ainult Debis",
+      "alreadyInDebi": "See arve on juba Debis. Kustuta see seal",
+      "notCredited": "See arve ei oota vastust"
     }
   },
   "company": {

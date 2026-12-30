@@ -4,6 +4,7 @@ import auth.Access
 import customers.CustomerRepository
 import db.Id
 import debi.DebiService
+import invoices.Invoice.DebiState.QUEUED
 import invoices.Invoice.Status
 import invoices.Invoice.Status.PAID
 import invoices.Invoice.Status.SENT
@@ -44,16 +45,25 @@ class InvoiceRoutes(
     val projectId = timeEntries.first().projectId
     if (timeEntries.any { it.projectId != projectId }) throw IllegalArgumentException("timeEntries.timeEntriesMustBelongToSameProject")
     require(timeEntries.all { it.invoiceId == null }) { "Already Invoiced" }
-    if (req.fixedPrice) require(req.rows.any { it.amount > 0.d }) { "Fixed price invoice must have a positive amount" }
-    val rows = if (req.fixedPrice) req.rows else req.rows + timeEntryRepository.initialRows(req.timeEntryIds)
-    val debi = debiService.enabled()
+    val inDebi = debiService.enabled() != null
+    val rows = if (inDebi) rowsForDebi(req) else ownRows(req)
     val invoice = Invoice(repository.nextId(req.date), projectId, req.date, req.title, req.description, req.dueDate, req.revenueMonth, rows, req.fixedPrice,
-      debiKey = if (debi != null) req.debiKey ?: UUID.randomUUID().toString() else null)
+      debiKey = if (inDebi) UUID.randomUUID().toString() else null, debiState = if (inDebi) QUEUED else null)
     repository.save(invoice)
     timeEntryRepository.updateInvoiceId(req.timeEntryIds, invoice.id)
-    if (debi == null) return invoice
-    val project = projectRepository.get(projectId)
-    return debiService.send(debi, invoice, customerRepository.get(project.customerId), project).also { repository.save(it) }
+    return if (inDebi) debiService.send(invoice.id) else invoice
+  }
+
+  private fun ownRows(req: InvoiceCreateRequest): List<InvoiceRow> {
+    if (req.fixedPrice) require(req.rows.any { it.amount > 0.d }) { "Fixed price invoice must have a positive amount" }
+    return if (req.fixedPrice) req.rows else req.rows + timeEntryRepository.initialRows(req.timeEntryIds)
+  }
+
+  private fun rowsForDebi(req: InvoiceCreateRequest): List<InvoiceRow> {
+    val rows = timeEntryRepository.initialRows(req.timeEntryIds)
+    if (req.fixedPrice) return rows.map { it.copy(amount = 0.d, rate = 0.d) }
+    require(rows.any { it.amount != 0.d }) { "debi.errors.noAmount" }
+    return rows
   }
 
   private fun editable(id: InvoiceId) = repository.get(id).also { require(it.debiKey == null) { "debi.errors.editInDebi" } }
@@ -107,6 +117,6 @@ class InvoiceRoutes(
   }
 }
 
-data class InvoiceCreateRequest(val date: LocalDate, val timeEntryIds: List<Id<TimeEntry>>, val title: String = "", val description: String = "", val dueDate: LocalDate, val revenueMonth: LocalDate, val rows: List<InvoiceRow>, val fixedPrice: Boolean = false, val debiKey: String? = null)
+data class InvoiceCreateRequest(val date: LocalDate, val timeEntryIds: List<Id<TimeEntry>>, val title: String = "", val description: String = "", val dueDate: LocalDate, val revenueMonth: LocalDate, val rows: List<InvoiceRow> = emptyList(), val fixedPrice: Boolean = false)
 
 data class InvoiceUpdateRequest(val id: InvoiceId, val date: LocalDate, val title: String, val description: String, val dueDate: LocalDate, val revenueMonth: LocalDate, val rows: List<InvoiceRow>)

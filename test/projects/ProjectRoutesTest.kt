@@ -17,6 +17,7 @@ import db.TestData.user
 import io.mockk.every
 import io.mockk.verify
 import klite.ForbiddenException
+import klite.d
 import org.junit.jupiter.api.Test
 import users.User
 
@@ -29,7 +30,7 @@ class ProjectRoutesTest: BaseMocks() {
 
     expect(routes.get(project.id, admin)).toEqual(projectView)
     every { projectMemberRepository.isMember(project.id, user.id) } returns true
-    expect(routes.get(project.id, user)).toEqual(projectView)
+    expect(routes.get(project.id, user)).toEqual(projectView.copy(stats = projectView.stats.mapValues { it.value.copy(unpaidRevenue = 0.d) }))
 
     every { projectMemberRepository.isMember(project.id, user.id) } returns false
     expect { routes.get(project.id, user) }.toThrow<ForbiddenException>()

@@ -32,6 +32,10 @@ data class Invoice(
   val debiKey: String? = null,
   val debiId: String? = null,
   val debiNumber: String? = null,
+  val debiState: DebiState? = null,
+  val debiError: String? = null,
+  val debiBilled: Decimal? = null,
+  val debiUnpaid: Decimal? = null,
   override var updatedAt: Instant? = null,
 ): BaseEntity<InvoiceId>, UpdatableEntity {
   @JsonIgnore val netAmount get() = rows.netAmount
@@ -39,6 +43,10 @@ data class Invoice(
 
   enum class Status {
     CREATED, SENT, PAID
+  }
+
+  enum class DebiState {
+    QUEUED, REFUSED, CREATED, CREDITED, KEPT
   }
 }
 

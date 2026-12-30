@@ -89,3 +89,14 @@ update invoices set rows = (
   select jsonb_agg(case when r->>'vatFree' = 'true' then r || '{"type": "LATE_FEE"}' else r end - 'vatFree' order by n)
   from jsonb_array_elements(rows) with ordinality e(r, n)
 ) where rows @> '[{"vatFree": true}]';
+
+--changeset invoices.debiState
+alter table invoices add column debiState text,
+  add column debiError text;
+update invoices set debiState = case when debiId is null then 'QUEUED' else 'CREATED' end where debiKey is not null or debiId is not null;
+
+--changeset invoices.debiUnpaid
+alter table invoices add column debiUnpaid decimal;
+
+--changeset invoices.debiBilled
+alter table invoices add column debiBilled decimal;

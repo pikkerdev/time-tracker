@@ -15,6 +15,7 @@ import db.TestData.invoice
 import db.TestData.project
 import db.TestData.project3
 import db.TestData.projectMember
+import db.TestData.queuedForDebi
 import db.TestData.sentToDebi
 import db.TestData.timeEntry
 import db.TestData.timeEntry2
@@ -72,7 +73,10 @@ class TimeEntryRepositoryTest: DBTest() {
 
     invoiceRepository.save(sentToDebi)
     repository.save(timeEntry.copy(invoiceId = sentToDebi.id))
-    expect(repository.listView(from = date).first().invoice).toEqual(InvoiceRef("20260601000", sentToDebi.status, sentToDebi.debiId))
+    expect(repository.listView(from = date).first().invoice).toEqual(InvoiceRef("20260601000", sentToDebi.status, sentToDebi.debiId, sentToDebi.debiState))
+
+    invoiceRepository.save(queuedForDebi.copy(updatedAt = sentToDebi.updatedAt))
+    expect(repository.listView(from = date).first().invoice).toEqual(InvoiceRef(null, queuedForDebi.status, debiState = queuedForDebi.debiState))
   }
 
   @Test fun listViewForCustomer() {

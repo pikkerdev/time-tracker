@@ -21,17 +21,17 @@ export interface DebiCustomer {name: string; regCode?: string; vatNumber?: strin
 // class debi.DebiInvoice$Status
 export enum DebiInvoiceStatus {DRAFT = 'DRAFT', CONFIRMED = 'CONFIRMED', SENT = 'SENT', PARTLY_PAID = 'PARTLY_PAID', PAID = 'PAID', CREDITED = 'CREDITED'}
 // class debi.DebiInvoice
-export interface DebiInvoice {id: string; externalId?: string; number: string; status: DebiInvoiceStatus; issueDate: LocalDate; dueDate?: LocalDate; netAmount: number; grossAmount: number; openAmount: number}
-// class debi.DebiInvoiceLine$Type
-export enum DebiInvoiceLineType {SERVICE = 'SERVICE', LATE_FEE = 'LATE_FEE'}
+export interface DebiInvoice {id: string; externalId?: string; number: string; status: DebiInvoiceStatus; netAmount: number; grossAmount: number; openAmount: number; creditedNetAmount: number; creditedGrossAmount: number; billed: number; unpaid: number}
 // class debi.DebiInvoiceLine
-export interface DebiInvoiceLine {description: string; quantity: number; unitPrice: number; type: DebiInvoiceLineType}
+export interface DebiInvoiceLine {description: string; quantity: number; unitPrice: number}
 // class debi.DebiInvoiceQuery
 export interface DebiInvoiceQuery {externalIds: Array<string>; numbers: Array<string>}
 // class debi.DebiInvoiceRequest
 export interface DebiInvoiceRequest {externalId: string; organization: DebiCustomer; issueDate: LocalDate; dueDate: LocalDate; currency: string; notes?: string; project: string; lines: Array<DebiInvoiceLine>}
 // class debi.DebiSettings
 export interface DebiSettings {connection?: DebiConnection; unlinkedInvoices: number}
+// class invoices.Invoice$DebiState
+export enum InvoiceDebiState {QUEUED = 'QUEUED', REFUSED = 'REFUSED', CREATED = 'CREATED', CREDITED = 'CREDITED', KEPT = 'KEPT'}
 // class invoices.Invoice$Status
 export enum InvoiceStatus {CREATED = 'CREATED', SENT = 'SENT', PAID = 'PAID'}
 // class invoices.InvoiceId
@@ -45,7 +45,7 @@ export enum InvoiceRowType {CUSTOM = 'CUSTOM', TIMEENTRY = 'TIMEENTRY', CORRECTI
 // class invoices.InvoiceRow
 export interface InvoiceRow {description: string; amount: number; hours?: number; rate?: number; type: InvoiceRowType}
 // class invoices.Invoice
-export interface Invoice {id: InvoiceId; projectId: Id<Project>; date: LocalDate; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean; status: InvoiceStatus; paidAmount: number; debiKey?: string; debiId?: string; debiNumber?: string; updatedAt?: Instant}
+export interface Invoice {id: InvoiceId; projectId: Id<Project>; date: LocalDate; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean; status: InvoiceStatus; paidAmount: number; debiKey?: string; debiId?: string; debiNumber?: string; debiState?: InvoiceDebiState; debiError?: string; debiBilled?: number; debiUnpaid?: number; updatedAt?: Instant}
 // class users.AuthRole
 export enum AuthRole {ADMIN = 'ADMIN', INTERNAL = 'INTERNAL', EXTERNAL = 'EXTERNAL', CUSTOMER = 'CUSTOMER'}
 // class users.User
@@ -53,7 +53,7 @@ export interface User {firstName: string; lastName: string; email: Email; authRo
 // class timeentries.TimeEntry
 export interface TimeEntry {projectId: Id<Project>; userId: Id<User>; invoiceId?: InvoiceId; date: LocalDate; hours: number; hourlyRate: number; role: ProjectMemberRole; storyIds: Array<string>; description?: string; activity: string; id: Id<TimeEntry>}
 // class invoices.InvoiceCreateRequest
-export interface InvoiceCreateRequest {date: LocalDate; timeEntryIds: Array<Id<TimeEntry>>; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean; debiKey?: string}
+export interface InvoiceCreateRequest {date: LocalDate; timeEntryIds: Array<Id<TimeEntry>>; title: string; description: string; dueDate: LocalDate; revenueMonth: LocalDate; rows: Array<InvoiceRow>; fixedPrice: boolean}
 // class invoices.InvoiceDetails
 export interface InvoiceDetails {invoice: Invoice; customer: Customer; creator: User; projectName: string; vat: number}
 // class invoices.InvoiceUpdateRequest
@@ -71,7 +71,7 @@ export interface McpRoutesListedProject {id: Id<Project>; name: string; customer
 // class mcp.McpRoutes$ListedTimeEntry
 export interface McpRoutesListedTimeEntry {id: Id<TimeEntry>; projectId: Id<Project>; projectName?: string; date: LocalDate; hours: number; activity: string; description?: string; storyIds: Array<string>; invoiced: boolean}
 // class projects.MonthlyStats
-export interface MonthlyStats {billedHours: number; unbilledHours: number; billedRevenue: number; unbilledRevenue: number; workValue: number}
+export interface MonthlyStats {billedHours: number; unbilledHours: number; billedRevenue: number; unbilledRevenue: number; workValue: number; unpaidRevenue: number}
 // class projects.ProjectMember
 export interface ProjectMember {projectId: Id<Project>; userId: Id<User>; role: ProjectMemberRole; updatedAt?: Instant; createdAt: Instant; status: Status; id: Id<ProjectMember>}
 // class projects.ProjectMemberRequest
@@ -81,7 +81,7 @@ export interface ProjectMemberUser {member: ProjectMember; user: User}
 // class projects.ProjectView
 export interface ProjectView {project: Project; stats: Record<LocalDate, MonthlyStats>}
 // class timeentries.InvoiceRef
-export interface InvoiceRef {number: string; status: InvoiceStatus; debiId?: string}
+export interface InvoiceRef {number?: string; status: InvoiceStatus; debiId?: string; debiState?: InvoiceDebiState}
 // class timeentries.TimeEntryView
 export interface TimeEntryView {entry: TimeEntry; customerName: string; projectName: string; userName: string; invoice?: InvoiceRef}
 // class timeentries.UpdateHourlyRatesRequest

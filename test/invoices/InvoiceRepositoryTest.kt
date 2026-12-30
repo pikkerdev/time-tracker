@@ -14,11 +14,17 @@ import db.TestData.invoiceRow
 import db.TestData.lateFeeRow
 import db.TestData.project
 import db.TestData.project3
+import db.TestData.queuedForDebi
 import db.TestData.sentToDebi
 import db.TestData.timeEntry
 import db.TestData.timeEntry2
 import db.TestData.user
+import invoices.Invoice.DebiState.CREDITED
+import invoices.Invoice.DebiState.QUEUED
+import invoices.Invoice.DebiState.REFUSED
 import invoices.Invoice.Status.*
+import invoices.InvoiceRow.Type.TIMEENTRY
+import klite.Decimal
 import klite.d
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -101,6 +107,14 @@ class InvoiceRepositoryTest: DBTest() {
     expect(repository.countNotInDebi()).toEqual(0)
   }
 
+  @Test fun `lists invoices that need attention because of Debi`() {
+    val states = Invoice.DebiState.entries.mapIndexed { i, state -> sentToDebi.copy(id = InvoiceId(sentToDebi.id.value + i), debiKey = "tt-$i", debiState = state, debiError = "error") }
+    (states + invoice).forEach { repository.save(it) }
+
+    expect(repository.listDebiAttention().map { it.invoice.debiState }).toEqual(listOf(CREDITED, REFUSED, QUEUED))
+    expect(repository.lock(states.first().id)).toEqual(states.first())
+  }
+
   @Test fun `deleting an invoice releases its time entries`() {
     val timeEntryRepository = TimeEntryRepository(db)
     repository.save(sentToDebi)
@@ -139,13 +153,13 @@ class InvoiceRepositoryTest: DBTest() {
 
   @Test fun `stats for project`() {
     val invoice1 = invoice.copy(id = InvoiceId(2026060101))
-    val invoice2 = invoice.copy(id = InvoiceId(2026060102))
+    val invoice2 = invoice.copy(id = InvoiceId(2026060102), status = PAID)
     val invoice3 = invoice.copy(id = InvoiceId(2026060103), revenueMonth = LocalDate.of(2024, 5, 1))
     val invoice4 = invoice.copy(id = InvoiceId(2026060104), projectId = project3.id)
 
-    val projectStats1 = mapOf(LocalDate.of(2026, 5, 1) to MonthlyStats(6.d, 0.d, 30.d, 0.d, 0.d),
-      LocalDate.of(2024, 5, 1) to MonthlyStats(3.d, 0.d, 15.d, 0.d, 0.d))
-    val projectStats2 = mapOf(LocalDate.of(2026, 5, 1) to MonthlyStats(3.d, 0.d, 15.d, 0.d, 0.d))
+    val projectStats1 = mapOf(LocalDate.of(2026, 5, 1) to MonthlyStats(6.d, 0.d, 30.d, 0.d, 0.d, 15.d),
+      LocalDate.of(2024, 5, 1) to MonthlyStats(3.d, 0.d, 15.d, 0.d, 0.d, 15.d))
+    val projectStats2 = mapOf(LocalDate.of(2026, 5, 1) to MonthlyStats(3.d, 0.d, 15.d, 0.d, 0.d, 15.d))
 
     ProjectRepository(db).save(project3)
     repository.save(invoice1)
@@ -158,6 +172,54 @@ class InvoiceRepositoryTest: DBTest() {
 
   }
 
+  @Test fun `billed amount comes from Debi when it is known`() {
+    repository.save(sentToDebi.copy(debiBilled = 25.d, debiUnpaid = 20.d))
+    expect(repository.statsForProject(project.id).values.single()).toEqual(MonthlyStats(3.d, 0.d, 25.d, 0.d, 0.d, 20.d))
+    expect(ProjectRepository(db).get(project.id).spent).toEqual(25.d)
+  }
+
+  @Test fun `invoices waiting for Debi are billed`() {
+    repository.save(queuedForDebi)
+    expect(repository.statsForProject(project.id).values.single()).toEqual(MonthlyStats(3.d, 0.d, 15.d, 0.d, 0.d, 15.d))
+  }
+
+  @Test fun `fixed price work is not billed until it has a price`() {
+    val entries = TimeEntryRepository(db)
+    val withoutPrice = queuedForDebi.copy(rows = listOf(InvoiceRow("DEVELOPER", 0.d, 7.5.d, 0.d, TIMEENTRY)), fixedPrice = true)
+    val hours = MonthlyStats(0.d, 7.5.d, 0.d, 660.d, 660.d)
+    fun saveAndCheck(invoice: Invoice, time: MonthlyStats, billed: MonthlyStats, spent: Decimal) {
+      repository.save(invoice)
+      expect(entries.statsForProject(project.id).values.single()).toEqual(time)
+      expect(repository.statsForProject(project.id).values.single()).toEqual(billed)
+      expect(ProjectRepository(db).get(project.id).spent).toEqual(spent)
+    }
+    repository.save(withoutPrice)
+    entries.save(timeEntry.copy(invoiceId = withoutPrice.id))
+    val saved = repository.get(withoutPrice.id)
+
+    saveAndCheck(saved, hours, MonthlyStats(0.d, 0.d, 0.d, 0.d, 0.d), 660.d)
+    saveAndCheck(saved.copy(debiBilled = 0.d, debiUnpaid = 0.d, updatedAt = repository.get(saved.id).updatedAt), hours, MonthlyStats(0.d, 0.d, 0.d, 0.d, 0.d), 660.d)
+    saveAndCheck(saved.copy(debiBilled = 1000.d, debiUnpaid = 1000.d, updatedAt = repository.get(saved.id).updatedAt),
+      hours.copy(unbilledHours = 0.d, unbilledRevenue = 0.d), MonthlyStats(7.5.d, 0.d, 1000.d, 0.d, 0.d, 1000.d), 1000.d)
+  }
+
+  @Test fun `unpaid revenue of partly paid invoices is without VAT`() {
+    fun unpaid(invoice: Invoice): Decimal {
+      repository.save(invoice)
+      return repository.statsForProject(project.id).values.single().unpaidRevenue.also { repository.delete(invoice.id) }
+    }
+
+    expect(unpaid(invoice.copy(paidAmount = 9.3.d))).toEqual(7.5.d)
+    expect(unpaid(invoice.copy(paidAmount = 5.d))).toEqual(10.97.d)
+    expect(unpaid(invoice.copy(rows = listOf(invoiceRow, lateFeeRow), paidAmount = 14.3.d))).toEqual(12.5.d)
+    expect(unpaid(invoice.copy(paidAmount = 18.6.d, status = PAID))).toEqual(0.d)
+    expect(unpaid(sentToDebi.copy(debiUnpaid = 6.94.d))).toEqual(6.94.d)
+    expect(unpaid(sentToDebi.copy(debiUnpaid = 20.d))).toEqual(20.d)
+    expect(unpaid(sentToDebi.copy(debiUnpaid = null))).toEqual(15.d)
+    expect(unpaid(invoice.copy(paidAmount = 9.3.d, debiUnpaid = 15.d))).toEqual(7.5.d)
+    expect(unpaid(invoice.copy(debiUnpaid = 7.5.d))).toEqual(7.5.d)
+  }
+
   @Test fun `stats for fixed price project`() {
     val fixedPriceInvoice = fixedPriceInvoice.copy(id = InvoiceId(2026060105), revenueMonth = LocalDate.of(2026, 5, 1))
     val timeEntryRepository = TimeEntryRepository(db)
@@ -167,7 +229,7 @@ class InvoiceRepositoryTest: DBTest() {
     timeEntryRepository.save(timeEntry2.copy(invoiceId = fixedPriceInvoice.id, hours = 6.d))
 
     expect(repository.statsForProject(project.id)).toEqual(mapOf(
-      LocalDate.of(2026, 5, 1) to MonthlyStats(10.d, 0.d, 1000.d, 0.d, 0.d)
+      LocalDate.of(2026, 5, 1) to MonthlyStats(10.d, 0.d, 1000.d, 0.d, 0.d, 1000.d)
     ))
   }
 

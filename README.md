@@ -28,4 +28,12 @@ Prod-specific config is in [compose.deploy.yml](compose.deploy.yml) and `.env.pr
 
 An admin can turn on [Debi](https://debi.ee) on the Users page with an API key that can make changes (created in Debi under Settings > API keys).
 
-While it is on, invoices are created as drafts in Debi, and the Invoices tab opens Debi. The status is synced back every 5 minutes. When an invoice is deleted or credited in Debi, its time entries can be invoiced again. Invoices made in TimeTracker earlier are linked by number and net amount.
+While it is on, TimeTracker sends only the selected times and the customer to Debi, which drafts and numbers the invoice, and the Invoices tab opens Debi. For a fixed price, the hours are sent without a price, and the net total set in Debi is read back. Late fees, other rows and payments are handled in Debi, TimeTracker only shows whether the invoice is sent or paid. The project page shows (without VAT) the work done, what is billed (invoices minus credits), unpaid and not billed yet.
+
+Invoices are checked every 5 minutes by the `externalId` given by TimeTracker:
+
+* one that Debi has not received is sent again; one that Debi refused can be sent again or cancelled on the Time entries page
+* when an invoice is deleted in Debi, its times can be invoiced again
+* when it is fully credited and not reissued, the Time entries page asks once whether to bill the times again
+
+Invoices made in TimeTracker earlier are linked by number and net amount.

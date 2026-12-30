@@ -6,6 +6,7 @@ import db.Status.DELETED
 import debi.DebiConnection
 import debi.DebiInvoice
 import invoices.*
+import invoices.Invoice.DebiState
 import invoices.InvoiceRow.Type.LATE_FEE
 import klite.Email
 import klite.d
@@ -38,8 +39,8 @@ object TestData {
   val project = Project(customer.id, "Project1", hourlyRates = mapOf(DEVELOPER to 88.d), budget = 1000.d, customerName = customer.name)
   val project2 = Project(customer.id, "Project2", hourlyRates = mapOf(DEVELOPER to 44.d), customerName = customer.name)
   val project3 = Project(customer.id, "Project3", hourlyRates = mapOf(DEVELOPER to 44.d), customerName = customer.name, status = DELETED)
-  val projectStats = mapOf(LocalDate.of(2026, 6, 1) to MonthlyStats(10.d, 20.d, 30.d, 40.d, 50.d))
-  val projectStats2 = mapOf(LocalDate.of(2026, 6, 1) to MonthlyStats(20.d, 40.d, 60.d, 80.d, 100.d))
+  val projectStats = mapOf(LocalDate.of(2026, 6, 1) to MonthlyStats(10.d, 20.d, 30.d, 40.d, 50.d, 5.d))
+  val projectStats2 = mapOf(LocalDate.of(2026, 6, 1) to MonthlyStats(20.d, 40.d, 60.d, 80.d, 100.d, 5.d))
   val projectView = ProjectView(project, projectStats2)
   val projectMember = ProjectMember(project.id, user.id, DEVELOPER, createdAt = now)
   val projectMember2 = ProjectMember(project2.id, user.id, DEVELOPER, createdAt = now)
@@ -50,8 +51,9 @@ object TestData {
   val invoice = Invoice(InvoiceId(2026060101), project.id, LocalDate.of(2026, 6, 1),"Invoice 1", description = "development", dueDate = LocalDate.of(2026, 6, 14), revenueMonth = LocalDate.of(2026, 5, 1), rows = listOf(invoiceRow))
   val fixedPriceInvoice = invoice.copy(rows = listOf(fixedPriceRow), fixedPrice = true)
   val debiConnection = DebiConnection("https://debi.ee", "encrypted", "3g", "Pikker")
-  val debiInvoice = DebiInvoice("5h", "tt-1", "20260601000", DebiInvoice.Status.DRAFT, invoice.date, invoice.dueDate, 15.d, 18.6.d, 18.6.d)
-  val sentToDebi = invoice.copy(id = InvoiceId(2026060102), debiKey = "tt-1", debiId = debiInvoice.id, debiNumber = debiInvoice.number)
+  val debiInvoice = DebiInvoice("5h", "tt-1", "20260601000", DebiInvoice.Status.DRAFT, 15.d, 18.6.d, 18.6.d)
+  val sentToDebi = invoice.copy(id = InvoiceId(2026060102), debiKey = "tt-1", debiId = debiInvoice.id, debiNumber = debiInvoice.number, debiState = DebiState.CREATED, debiBilled = debiInvoice.netAmount, debiUnpaid = debiInvoice.netAmount)
+  val queuedForDebi = sentToDebi.copy(debiId = null, debiNumber = null, debiState = DebiState.QUEUED, debiBilled = null, debiUnpaid = null)
   val timeEntry = TimeEntry(project.id, user.id, invoiceId = null, date, 7.5.d, hourlyRate = 88.d, DEVELOPER, )
   val timeEntry2 = TimeEntry(project.id, user.id, hours = 4.d, hourlyRate = 60.d, role = DEVELOPER)
   val timeEntry3 = TimeEntry(project3.id, user.id, hours = 4.5.d, hourlyRate = 60.d, role = DEVELOPER)
